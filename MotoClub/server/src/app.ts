@@ -14,6 +14,7 @@ import { postsRouter } from './routes/posts.js';
 import { mediaRouter } from './routes/media.js';
 import { groupsRouter } from './routes/groups.js';
 import { listingsCompleteRouter } from './routes/listings-complete.js';
+import { profileAvatarRouter } from './routes/profile-avatar.js';
 
 export function createApp() {
   const app = express();
@@ -23,6 +24,7 @@ export function createApp() {
   app.use(authRouter);
   app.use(googleAuthRouter);
   app.use(accountCompleteRouter);
+  app.use(profileAvatarRouter);
   app.use(communitiesCompleteRouter);
   app.use(adminRouter);
   app.use(motorcyclesCompleteRouter);

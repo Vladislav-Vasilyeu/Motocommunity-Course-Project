@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../features/auth/AuthProvider'
 import Icon from '../shared/Icon'
+import Avatar from '../shared/Avatar'
 import { useLocale } from '../shared/i18n'
 import { useTheme } from '../features/preferences/theme'
 import { useRealtimeEvent } from '../features/realtime/useRealtimeEvent'
@@ -22,9 +23,7 @@ const personalLinks = [
   { to: '/market?favorites=1', label: 'Избранное', icon: 'bookmark' },
   { to: '/friends', label: 'Друзья', icon: 'users' },
   { to: '/notifications', label: 'Уведомления', icon: 'bell' },
-  { to: '/trips', label: 'Поездки', icon: 'route' },
-  { to: '/routes', label: 'Маршруты', icon: 'route' },
-  { to: '/map', label: 'Карта и места', icon: 'map' },
+  { to: '/travel', label: 'Мотопутешествия', icon: 'route' },
   { to: '/reports', label: 'Мои жалобы', icon: 'shield' },
   { to: '/settings', label: 'Настройки', icon: 'settings' },
 ]
@@ -46,10 +45,9 @@ export default function AppLayout() {
     api<{ unreadCount: number }>('/api/notifications', { signal: controller.signal }).then(data => { if (!controller.signal.aborted) setUnread(data.unreadCount) }).catch(() => {})
     return () => controller.abort()
   }, [user?.id, noticeRevision])
-  const inTravel = /^\/(trips|routes|map)(\/|$)/.test(pathname)
-  const links = [...personalLinks, ...(user ? [{ to: '/moderation', label: 'Модерация', icon: 'shield' }] : []), ...(user?.role === 'ADMIN' ? [{ to: '/admin', label: 'Администрирование', icon: 'shield' }] : [])]
+  const links = [...personalLinks, ...(user?.role === 'ADMIN' ? [{ to: '/moderation', label: 'Модерация', icon: 'shield' }, { to: '/admin', label: 'Администрирование', icon: 'shield' }] : [])]
   function secondaryNavigation() {
-    return <>{user && <Link to="/profile"><Icon name="users"/><span>{t('Профиль')}</span></Link>}{links.map(({ to, label, icon }) => <Link key={to} to={to} className={(to.includes('?') ? pathname + search === to : pathname === to) ? 'current' : ''}><Icon name={icon}/><span>{t(label)}</span></Link>)}</>
+    return <>{user && <Link to="/profile"><Icon name="users"/><span>{t('Профиль')}</span></Link>}{links.map(({ to, label, icon }) => <Link key={to} to={to} className={(to === '/travel' ? pathname.startsWith('/travel') : to.includes('?') ? pathname + search === to : pathname === to) ? 'current' : ''}><Icon name={icon}/><span>{t(label)}</span></Link>)}</>
   }
   async function logout() {
     try { await signOut(); setSignOutError(false); navigate('/') } catch { setSignOutError(true) }
@@ -68,7 +66,7 @@ export default function AppLayout() {
         <button className="mc-header-control mc-theme" aria-label={t('Оформление')} onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}><Icon name={resolvedTheme === 'dark' ? 'sun' : 'moon'}/></button>
         {user && <NavLink to="/notifications" className="mc-header-control" aria-label={t('Уведомления')}><Icon name="bell"/>{unread > 0 && <span className="count-badge">{unread > 99 ? '99+' : unread}</span>}</NavLink>}
         <details className="road-user" key={pathname + search}>
-          <summary aria-label={t(user ? 'Меню профиля' : 'Все разделы')}>{user ? user.displayName.slice(0, 1).toUpperCase() : <Icon name="menu"/>}</summary>
+          <summary aria-label={t(user ? 'Меню профиля' : 'Все разделы')}>{user ? <Avatar name={user.displayName} url={user.profile?.avatarUrl}/> : <Icon name="menu"/>}</summary>
           <nav className="road-user-menu" aria-label={t('Все разделы')}>{secondaryNavigation()}{user && <button onClick={() => void logout()}><Icon name="logout"/>{t('Выйти')}</button>}</nav>
         </details>
         {!user && <Link className="button button-primary mc-login" to="/login">{t('Войти')}</Link>}
@@ -84,7 +82,6 @@ export default function AppLayout() {
       </aside>
       <main className={pathname === '/login' || pathname === '/register' ? 'page-container road-auth' : 'page-container'} id="main-content" tabIndex={-1}>
         {signOutError && <p className="form-error" role="alert">{t('Не удалось выйти. Попробуйте снова.')}</p>}
-        {inTravel && <nav className="road-travel" aria-label={t('Поездки и маршруты')}><NavLink to="/trips">{t('Поездки')}</NavLink><NavLink to="/routes">{t('Маршруты')}</NavLink><NavLink to="/map">{t('Карта и места')}</NavLink></nav>}
         <Outlet key={user?.id ?? 'guest'}/>
       </main>
       <aside className="mc-rightbar" aria-label={t('Сообщество Moto Club')}>

@@ -1,4 +1,5 @@
 import './reference-account.css'
+import Avatar from '../shared/Avatar'
 import './reference-social.css'
 import { Link, useParams } from 'react-router'
 import { useState } from 'react'
@@ -9,7 +10,7 @@ import { usePageResource } from './usePageResource'
 import { ErrorState, LoadingState, PageTitle } from '../shared/ui'
 import { MediaGallery, type MediaItem } from '../features/media/MediaUploader'
 import ReportButton from '../features/reports/ReportButton'
-type Profile = { id:string;displayName:string;profile?:{city:string;ridingStyle:string;bio:string};motorcycles:{id:string;make:string;model:string;year?:number;mileage?:number;media:MediaItem[]}[] }
+type Profile = { id:string;displayName:string;profile?:{city:string;ridingStyle:string;bio:string;avatarUrl?:string|null};motorcycles:{id:string;make:string;model:string;year?:number;mileage?:number;media:MediaItem[]}[] }
 export default function UserPage() {
   const {id}=useParams(),{user}=useAuth(),{t}=useLocale()
   const resource=usePageResource<{user:Profile;isFollowing:boolean}>(id?`/api/users/${encodeURIComponent(id)}`:null,user?.id)
@@ -19,5 +20,5 @@ export default function UserPage() {
   if(resource.error)return <ErrorState message={resource.error} onRetry={resource.reload}/>
   if(!resource.data)return null
   const profile=resource.data.user
-  return <div className="mc-account-page"><PageTitle eyebrow={t('Профиль')} title={profile.displayName} description={[profile.profile?.city,profile.profile?.ridingStyle].filter(Boolean).join(' · ')}/><section className="panel mc-profile-summary"><div className="mc-profile-cover"/><div className="mc-profile-identity"><span className="avatar mc-profile-avatar">{profile.displayName[0]}</span><h2>{profile.displayName}</h2><p className="mc-profile-bio">{profile.profile?.bio}</p><div className="card-actions">{user&&user.id!==id&&<><button className="button button-primary" onClick={()=>void follow()} disabled={busy}>{t(resource.data.isFollowing?'Отписаться':'Подписаться')}</button><Link className="button button-secondary" to={`/messages/${id}`}>{t('Написать')}</Link><ReportButton targetType="USER" targetId={id!}/></>}{!user&&<Link className="button button-primary" to="/login">{t('Войти')}</Link>}</div>{error&&<ErrorState message={error}/>}</div></section><h2>{t('Гараж')}</h2><div className="card-grid">{profile.motorcycles.map(bike=><article className="panel mc-vehicle-card" key={bike.id}><MediaGallery items={bike.media}/><div className="mc-card-body"><h3>{bike.make} {bike.model}</h3><p>{bike.year} · {bike.mileage??0} {t('км')}</p></div></article>)}</div></div>
+  return <div className="mc-account-page"><PageTitle eyebrow={t('Профиль')} title={profile.displayName} description={[profile.profile?.city,profile.profile?.ridingStyle].filter(Boolean).join(' · ')}/><section className="panel mc-profile-summary"><div className="mc-profile-cover"/><div className="mc-profile-identity"><Avatar name={profile.displayName} url={profile.profile?.avatarUrl} className="mc-profile-avatar"/><h2>{profile.displayName}</h2><p className="mc-profile-bio">{profile.profile?.bio}</p><div className="card-actions">{user&&user.id!==id&&<><button className="button button-primary" onClick={()=>void follow()} disabled={busy}>{t(resource.data.isFollowing?'Отписаться':'Подписаться')}</button><Link className="button button-secondary" to={`/messages/${id}`}>{t('Написать')}</Link><ReportButton targetType="USER" targetId={id!}/></>}{!user&&<Link className="button button-primary" to="/login">{t('Войти')}</Link>}</div>{error&&<ErrorState message={error}/>}</div></section><h2>{t('Гараж')}</h2><div className="card-grid">{profile.motorcycles.map(bike=><article className="panel mc-vehicle-card" key={bike.id}><MediaGallery items={bike.media}/><div className="mc-card-body"><h3>{bike.make} {bike.model}</h3><p>{bike.year} · {bike.mileage??0} {t('км')}</p></div></article>)}</div></div>
 }

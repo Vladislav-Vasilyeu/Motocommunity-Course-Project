@@ -5,5 +5,6 @@ import { PostsFeed } from '../features/posts'
 import { p } from '../features/posts/copy'
 import { useLocale } from '../shared/i18n'
 import { PageTitle } from '../shared/ui'
+import Icon from '../shared/Icon'
 
-export default function FeedPage(){useLocale();const {user}=useAuth();return <><div className="mc-social-heading"><PageTitle eyebrow="MOTO CLUB" title={p('Лента')} description={p('Люди, истории и поводы выехать.')}/></div>{!user&&<section className="mc-feed-hero"><p className="eyebrow">MOTO CLUB</p><h2>{p('Пульс дороги')}</h2><p>{p('Люди, истории и поводы выехать.')}</p><Link className="button button-primary" to="/register">{p('Регистрация')}</Link></section>}<PostsFeed/></>}
+export default function FeedPage(){useLocale();const {user}=useAuth();return <><div className="mc-social-heading"><PageTitle eyebrow="MOTO CLUB" title={p('Лента')} description={p('Люди, истории и поводы выехать.')} action={user&&<Link className="button button-primary" to="?compose=1#new-post"><Icon name="plus"/>{p('Новая публикация')}</Link>}/></div>{!user&&<section className="mc-feed-hero"><p className="eyebrow">MOTO CLUB</p><h2>{p('Пульс дороги')}</h2><p>{p('Люди, истории и поводы выехать.')}</p><Link className="button button-primary" to="/register">{p('Регистрация')}</Link></section>}<PostsFeed/></>}

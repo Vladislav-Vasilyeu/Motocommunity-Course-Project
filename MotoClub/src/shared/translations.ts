@@ -1,5 +1,7 @@
 // Russian source strings are stable dictionary keys. Add a dictionary and locale config to support another language.
 export const en: Record<string, string> = {
+  "Мотопутешествия": "Ride planner",
+  "Планируйте поездки, выбирайте маршруты и находите места по пути.": "Plan rides, explore routes and discover places along the way.",
   "Введите минимум два символа": "Enter at least two characters",
   "Друзья и подписки": "Friends and following",
   "Изменить email": "Change email",

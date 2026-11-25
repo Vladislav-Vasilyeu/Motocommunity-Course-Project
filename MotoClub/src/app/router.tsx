@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { createBrowserRouter, Link } from 'react-router'
+import { createBrowserRouter, Link, Navigate, useLocation } from 'react-router'
 import AppLayout from './AppLayout'
 import { useLocale } from '../shared/i18n'
 const AdminPage = lazy(() => import('../pages/AdminPage'))
@@ -15,6 +15,7 @@ const ModerationPage = lazy(() => import('../pages/ModerationPage'))
 const NotificationsPage = lazy(() => import('../pages/NotificationsPage'))
 const MaintenancePage = lazy(() => import('../pages/MaintenancePage'))
 const FeedPage = lazy(() => import('../pages/FeedPage'))
+const TravelPage = lazy(() => import('../pages/TravelPage'))
 const TripsPage = lazy(() => import('../pages/TripsPage'))
 const CommunitiesPage = lazy(() => import('../pages/CommunitiesPage'))
 const CommunityPage = lazy(() => import('../pages/CommunityPage'))
@@ -37,6 +38,11 @@ function NotFoundPage() {
   return <section className="state-panel state-empty"><h1>404</h1><p>{t("Страница не найдена")}</p><Link className="button button-primary" to="/">{t("Вернуться в ленту")}</Link></section>
 }
 
+function LegacyTravelRedirect() {
+  const location = useLocation()
+  return <Navigate replace to={`/travel${location.pathname}${location.search}${location.hash}`}/>
+}
+
 export const router = createBrowserRouter([
   { element: <AppLayout />, children: [
     { path: '/admin', element: wrap(AdminPage) },
@@ -50,15 +56,22 @@ export const router = createBrowserRouter([
     { path: '/reports', element: wrap(ReportsPage) },
     { path: '/moderation', element: wrap(ModerationPage) },
     { path: '/', element: wrap(FeedPage) },
-    { path: '/trips', element: wrap(TripsPage) },
+    { path: '/travel', element: wrap(TravelPage), children: [
+      { index: true, element: <Navigate to="/travel/trips" replace/> },
+      { path: 'trips', element: wrap(TripsPage) },
+      { path: 'routes', element: wrap(RoutesPage) },
+      { path: 'routes/:id', element: wrap(RoutePage) },
+      { path: 'map', element: wrap(MapPage) },
+    ] },
+    { path: '/trips', element: <LegacyTravelRedirect/> },
     { path: '/communities', element: wrap(CommunitiesPage) },
     { path: '/communities/:id', element: wrap(CommunityPage) },
     { path: '/market', element: wrap(MarketPage) },
-    { path: '/routes', element: wrap(RoutesPage) },
-    { path: '/routes/:id', element: wrap(RoutePage) },
+    { path: '/routes', element: <LegacyTravelRedirect/> },
+    { path: '/routes/:id', element: <LegacyTravelRedirect/> },
     { path: '/messages', element: wrap(MessagesPage) },
     { path: '/messages/:userId', element: wrap(DialogPage) },
-    { path: '/map', element: wrap(MapPage) },
+    { path: '/map', element: <LegacyTravelRedirect/> },
     { path: '/notifications', element: wrap(NotificationsPage) },
     { path: '/garage/:motorcycleId/maintenance', element: wrap(MaintenancePage) },
     { path: '/garage/:motorcycleId/maintenance/new', element: wrap(MaintenancePage) },

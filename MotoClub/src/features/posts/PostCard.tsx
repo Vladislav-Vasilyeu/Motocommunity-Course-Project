@@ -8,6 +8,9 @@ import { MediaGallery } from '../media/MediaUploader'
 import PostEditor from './PostEditor'
 import { p } from './copy'
 import type { RichPost, Comment } from './types'
+import PostIcon from './PostIcon'
+import Avatar from '../../shared/Avatar'
+import './posts.css'
 
 function Comments({post,onCountChange}:{post:RichPost;onCountChange:(delta:number)=>void}) {
   const {user}=useAuth()
@@ -20,5 +23,43 @@ function Comments({post,onCountChange}:{post:RichPost;onCountChange:(delta:numbe
 export default function PostCard({post,onChange,onDelete,expanded=false}:{post:RichPost;onChange:(post:RichPost)=>void;onDelete:(id:string)=>void;expanded?:boolean}) {
   useLocale();const {user}=useAuth();const [editing,setEditing]=useState(false),[comments,setComments]=useState(expanded),[busy,setBusy]=useState(false),[error,setError]=useState('')
   async function action(fn:()=>Promise<void>){setBusy(true);setError('');try{await fn()}catch(err){setError(getErrorMessage(err))}finally{setBusy(false)}}
-  return <article className="post-card panel"><div className="post-meta"><span className="avatar">{post.author.displayName.slice(0,1).toUpperCase()}</span><div><Link to={`/users/${post.author.id}`}><strong>{post.author.displayName}</strong></Link><small>{post.community&&<Link to={`/communities/${post.community.id}`}>{post.community.name}</Link>}</small></div><Link to={`/posts/${post.id}`} aria-label={p('Открыть публикацию')}><time dateTime={post.createdAt}>{formatDate(post.createdAt,{dateStyle:'medium',timeStyle:'short'})}</time></Link></div>{editing?<PostEditor post={post} onSaved={next=>{onChange(next);setEditing(false)}} onCancel={()=>setEditing(false)}/>:<><p className="post-text mc-post-text">{post.content}</p><MediaGallery items={post.media??[]}/><span className="mc-post-vis">{p(post.visibility==='PRIVATE'?'Только я':post.visibility==='FRIENDS'?'Для друзей':'Для всех')}</span></>}<div className="mc-post-actions">{user&&<><select aria-label={p('Нравится')} value={post.myReaction??''} disabled={busy} onChange={event=>{const kind=event.target.value||null;void action(async()=>{const result=await api<{post:RichPost}>(`/api/posts/${post.id}/reaction`,{method:'PUT',body:JSON.stringify({kind})});onChange(result.post)})}}><option value="">{p('Убрать реакцию')}</option><option value="LIKE">👍 {p('Нравится')}</option><option value="LOVE">❤️ {p('Люблю')}</option><option value="FIRE">🔥 {p('Огонь')}</option></select><button className="button button-quiet" aria-pressed={post.isSaved} disabled={busy} onClick={()=>void action(async()=>{await api(`/api/posts/${post.id}/saved`,{method:post.isSaved?'DELETE':'PUT'});onChange({...post,isSaved:!post.isSaved})})}>{p(post.isSaved?'Сохранено':'Сохранить')}</button></>}<span aria-label={p('Нравится')}>👍 {post._count?.reactions??0}</span><button className="button button-quiet" aria-expanded={comments} onClick={()=>setComments(value=>!value)}>{p('Комментарии')} · {post._count?.comments??0}</button></div>{user&&user.id!==post.author.id&&<ReportButton targetType="POST" targetId={post.id}/>}<div className="card-actions">{user?.id===post.author.id&&<button className="button button-quiet" onClick={()=>setEditing(true)}>{p('Редактировать')}</button>}{user&&(user.id===post.author.id||post.canModerate)&&<button className="button button-danger-quiet" disabled={busy} onClick={()=>{if(confirm(p('Удалить публикацию?')))void action(async()=>{await api(`/api/posts/${post.id}`,{method:'DELETE'});onDelete(post.id)})}}>{p('Удалить')}</button>}</div>{error&&<p role="alert" className="mc-post-error">{error}</p>}{comments&&<Comments post={post} onCountChange={delta=>onChange({...post,_count:{...post._count,comments:Math.max(0,post._count.comments+delta)}})}/>}</article>
+  const visibility = p(post.visibility==='PRIVATE'?'Только я':post.visibility==='FRIENDS'?'Для друзей':'Для всех')
+  return <article className="post-card panel mc-post-card" aria-busy={busy}>
+    <header className="mc-post-header">
+      <Link className="mc-post-person" to={`/users/${post.author.id}`}>
+        <Avatar name={post.author.displayName} url={(user?.id === post.author.id ? user : post.author).profile?.avatarUrl}/>
+        <strong>{post.author.displayName}</strong>
+      </Link>
+      <span className="mc-post-visibility" title={visibility}><PostIcon name={post.visibility==='PRIVATE'?'lock':post.visibility==='FRIENDS'?'users':'globe'}/><span>{visibility}</span></span>
+    </header>
+    <div className="mc-post-byline">
+      <Link to={`/posts/${post.id}`} aria-label={p('Открыть публикацию')}><time dateTime={post.createdAt}>{formatDate(post.createdAt,{dateStyle:'medium',timeStyle:'short'})}</time></Link>
+      {post.community&&<Link to={`/communities/${post.community.id}`}>{post.community.name}</Link>}
+    </div>
+    {editing?<PostEditor post={post} onSaved={next=>{onChange(next);setEditing(false)}} onCancel={()=>setEditing(false)}/>:<>
+      <p className="post-text mc-post-text">{post.content}</p>
+      <MediaGallery items={post.media??[]}/>
+    </>}
+    <div className="mc-post-actionbar">
+      <div className="mc-post-reactions" role="group" aria-label={p('Нравится')}>
+        {(['LIKE','LOVE','FIRE'] as const).map((kind,index)=>{
+          const label=p(['Нравится','Люблю','Огонь'][index])
+          return <button key={kind} type="button" aria-label={label} title={label} aria-pressed={post.myReaction===kind} disabled={!user||busy} onClick={()=>void action(async()=>{
+            const result=await api<{post:RichPost}>(`/api/posts/${post.id}/reaction`,{method:'PUT',body:JSON.stringify({kind:post.myReaction===kind?null:kind})});onChange(result.post)
+          })}><PostIcon name={kind}/>{index===0&&<span>{post._count?.reactions??0}</span>}</button>
+        })}
+      </div>
+      <button type="button" className="mc-post-comments-button" aria-label={`${p('Комментарии')}: ${post._count?.comments??0}`} aria-expanded={comments} onClick={()=>setComments(value=>!value)}><PostIcon name="message"/><span>{p('Комментарии')}</span><span>{post._count?.comments??0}</span></button>
+      <button type="button" className="mc-post-save" aria-label={p(post.isSaved?'Сохранено':'Сохранить')} title={p(post.isSaved?'Сохранено':'Сохранить')} aria-pressed={post.isSaved} disabled={!user||busy} onClick={()=>void action(async()=>{
+        await api(`/api/posts/${post.id}/saved`,{method:post.isSaved?'DELETE':'PUT'});onChange({...post,isSaved:!post.isSaved})
+      })}><PostIcon name="bookmark"/></button>
+    </div>
+    {user&&<div className="mc-post-management">
+      {user.id===post.author.id&&<button type="button" className="button button-quiet" onClick={()=>setEditing(true)}>{p('Редактировать')}</button>}
+      {(user.id===post.author.id||post.canModerate)&&<button type="button" className="button button-danger-quiet" disabled={busy} onClick={()=>{if(confirm(p('Удалить публикацию?')))void action(async()=>{await api(`/api/posts/${post.id}`,{method:'DELETE'});onDelete(post.id)})}}>{p('Удалить')}</button>}
+      {user.id!==post.author.id&&<ReportButton targetType="POST" targetId={post.id}/>}
+    </div>}
+    {error&&<p role="alert" className="mc-post-error">{error}</p>}
+    {comments&&<Comments post={post} onCountChange={delta=>onChange({...post,_count:{...post._count,comments:Math.max(0,post._count.comments+delta)}})}/>}
+  </article>
 }

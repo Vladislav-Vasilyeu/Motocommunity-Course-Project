@@ -13,7 +13,7 @@ export default function ModerationPage() {
   useLocale()
   const { user, loading } = useAuth()
   if (loading) return <LoadingState/>
-  if (!user) return <EmptyState title={t('Недостаточно прав')} description={t('Этот раздел доступен модераторам и администраторам.')} action={!user && <Link className="button button-primary" to="/login">{t('Войти')}</Link>}/>
+  if (user?.role !== 'ADMIN') return <EmptyState title={t('Недостаточно прав')} description={t('Этот раздел доступен только администраторам.')} action={!user && <Link className="button button-primary" to="/login">{t('Войти')}</Link>}/>
   return <ModerationQueue key={user.id} userId={user.id}/>
 }
 

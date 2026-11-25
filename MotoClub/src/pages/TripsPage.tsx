@@ -8,6 +8,17 @@ import { EmptyState, ErrorState, LoadingState, PageTitle } from '../shared/ui'
 
 type Participant = { user: { id: string; displayName: string } }
 
+// Keep upcoming rides visible before the archive without hiding older trips.
+function orderTrips(items: Trip[]) {
+  const now = Date.now()
+  return [...items].sort((a, b) => {
+    const first = new Date(a.startsAt).getTime(), second = new Date(b.startsAt).getTime()
+    const firstUpcoming = first >= now, secondUpcoming = second >= now
+    if (firstUpcoming !== secondUpcoming) return firstUpcoming ? -1 : 1
+    return firstUpcoming ? first - second : second - first
+  })
+}
+
 function Participants({ trip, canManage, onCountChange }: { trip: Trip; canManage: boolean; onCountChange: () => void }) {
   useLocale()
   const [participants, setParticipants] = useState<Participant[] | null>(null)
@@ -47,7 +58,7 @@ export default function TripsPage() {
   const [stops, setStops] = useState<number[]>([])
   const [nextStop, setNextStop] = useState(1)
   const [trips, setTrips] = useState<Trip[]>([]); const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false); const [error, setError] = useState('')
-  const load = useCallback(async () => { setLoading(true); setError(''); try { setTrips((await api<{ trips: Trip[] }>('/api/trips')).trips) } catch (err) { setError(getErrorMessage(err)) } finally { setLoading(false) } }, [])
+  const load = useCallback(async () => { setLoading(true); setError(''); try { setTrips(orderTrips((await api<{ trips: Trip[] }>('/api/trips')).trips)) } catch (err) { setError(getErrorMessage(err)) } finally { setLoading(false) } }, [])
   useEffect(() => { void load() }, [load])
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!user) { navigate('/login'); return }; setBusy(true); setError('')
@@ -56,7 +67,7 @@ export default function TripsPage() {
       const result = await api<{ trip: Trip }>('/api/trips', { method: 'POST', body: JSON.stringify({ title: values.title, description: values.description, startsAt: new Date(String(values.startsAt)).toISOString(), waypoints: [{ label: values.start, latitude: Number(values.startLat), longitude: Number(values.startLng) }, ...stops.map(id => ({
           label: values[`stop-${id}`], latitude: Number(values[`stopLat-${id}`]), longitude: Number(values[`stopLng-${id}`]),
         })), { label: values.end, latitude: Number(values.endLat), longitude: Number(values.endLng) }] }) })
-      setTrips((items) => [...items, { ...result.trip, isJoined: false }].sort((a, b) => a.startsAt.localeCompare(b.startsAt))); form.reset(); setStops([])
+      setTrips((items) => orderTrips([...items, { ...result.trip, isJoined: false }])); form.reset(); setStops([])
     } catch (err) { setError(getErrorMessage(err)) } finally { setBusy(false) }
   }
   async function toggleParticipation(trip: Trip) { if (!user) { navigate('/login'); return }; setBusy(true); try { const joining = !trip.isJoined; await api(`/api/trips/${trip.id}${joining ? '/join' : '/membership'}`, { method: joining ? 'POST' : 'DELETE' }); setTrips((items) => items.map((item) => item.id === trip.id ? { ...item, isJoined: joining, _count: { participants: Math.max(0, (item._count?.participants ?? 0) + (joining ? 1 : -1)) } } : item)) } catch (err) { setError(getErrorMessage(err)) } finally { setBusy(false) } }

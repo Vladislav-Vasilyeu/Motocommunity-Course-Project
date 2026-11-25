@@ -1,0 +1,14 @@
+.mc-travel-intro { display:flex;align-items:flex-start;gap:12px;margin-bottom:20px; }
+.mc-travel-intro > svg { margin-top:5px;color:var(--link);flex-shrink:0; }
+.mc-travel-intro h1 { margin:0 0 6px;font-size:24px;line-height:1.25; }
+.mc-travel-intro p { margin:0;color:var(--muted);font-size:14px;line-height:1.6; }
+.mc-travel-tabs { display:flex;gap:6px;padding:6px;border:1px solid var(--border);border-radius:14px;background:var(--surface);margin-bottom:24px; }
+.mc-travel-tabs a { display:flex;flex:1;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 12px;border-radius:10px;color:var(--muted);font-weight:600;font-size:14px;text-decoration:none; }
+.mc-travel-tabs a.active { background:var(--accent-fill);color:var(--on-accent); }
+.mc-travel-tabs a:focus-visible { outline:2px solid var(--link);outline-offset:2px; }
+.mc-travel-content .page-title h1 { font-size:24px; }
+@media(max-width:540px) {
+  .mc-travel-intro h1 { font-size:22px; }
+  .mc-travel-tabs { gap:2px;padding:4px; }
+  .mc-travel-tabs a { flex-direction:column;gap:5px;font-size:11px;padding:9px 3px;min-height:62px;text-align:center; }
+}

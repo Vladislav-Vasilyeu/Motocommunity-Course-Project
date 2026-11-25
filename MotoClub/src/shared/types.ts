@@ -1,4 +1,4 @@
-export type User = { id: string; email?: string; displayName: string; role?: string; profile?: { bio?: string; city?: string; ridingStyle?: string } }
+export type User = { id: string; email?: string; displayName: string; role?: string; profile?: { bio?: string; city?: string; ridingStyle?: string; avatarUrl?: string | null } }
 export type Post = { id: string; content: string; createdAt: string; author: User; community?: { id: string; name: string } | null }
 export type Listing = { id: string; title: string; description: string; category: string; price: string | number; condition: string; city: string; status: string; seller: User; media?: { id: string; mimeType: string; originalName?: string; size?: number; url?: string }[] }
 export type Community = { id: string; name: string; description: string; city: string; _count?: { members: number; posts: number } }

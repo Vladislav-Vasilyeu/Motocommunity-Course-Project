@@ -1,7 +1,7 @@
 import { prisma } from '../db/client.js';
 import { Prisma, type Visibility } from '../generated/prisma/client.js';
 import { visiblePostsWhere } from './privacy.service.js';
-import { activeUser, ContentError, mediaSelect } from './media.service.js';
+import { activeUser, ContentError, mediaSelect, isProfileAvatar } from './media.service.js';
 
 const authorSelect = { id: true, displayName: true, profile: { select: { city: true, avatarUrl: true } } } as const;
 const includePost = (viewerId?: string) => ({ author: { select: authorSelect }, community: { select: { id: true, name: true } }, media: { select: mediaSelect }, _count: { select: { comments: true, reactions: true } }, reactions: { where: { userId: viewerId ?? '' }, select: { kind: true } }, savedBy: { where: { userId: viewerId ?? '' }, select: { userId: true } } } as const);
@@ -61,6 +61,7 @@ export async function savePost(userId: string, body: Record<string, unknown>, id
   if (communityId) await communityPosting(userId, communityId);
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { postVisibility: true } });
   const data = input({ ...body, content: body.content ?? existing?.content, mediaIds: body.mediaIds ?? (existing ? (await prisma.mediaAsset.findMany({ where: { postId: id }, select: { id: true } })).map(row => row.id) : []) }, existing?.visibility ?? user.postVisibility);
+  if ((await Promise.all(data.ids.map(isProfileAvatar))).some(Boolean)) throw new ContentError(400, 'INVALID_MEDIA', 'Фото профиля нельзя прикрепить к публикации');
   const postId = await prisma.$transaction(async tx => {
     if (data.ids.length) {
       const owned = await tx.mediaAsset.count({ where: { id: { in: data.ids }, ownerId: userId, motorcycleId: null, listingId: null, OR: [{ postId: null }, ...(id ? [{ postId: id }] : [])] } });

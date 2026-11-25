@@ -1,5 +1,7 @@
 import { getLocale } from '../../shared/i18n'
 const en: Record<string, string> = {
+  'Поиск публикаций': 'Search posts', 'Попробуйте другой запрос.': 'Try another search.',
+  'Публикация опубликована.': 'Post published.',
   'По настройкам профиля': 'Use profile setting',
   'Публикации': 'Posts', 'Лента': 'Feed', 'Пульс дороги': 'Pulse of the road', 'Люди, истории и поводы выехать.': 'People, stories and reasons to ride.',
   'Все': 'All', 'Подписки': 'Following', 'Сохранённое': 'Saved', 'Поиск': 'Search', 'Найти': 'Search', 'Ещё': 'Load more',
