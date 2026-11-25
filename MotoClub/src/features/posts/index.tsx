@@ -11,31 +11,38 @@ import { p } from './copy'
 import Icon from '../../shared/Icon'
 import './posts.css'
 
-export function PostsFeed({communityId,saved=false,canPost=true}:{communityId?:string;saved?:boolean;canPost?:boolean}) {
+type PostsFeedProps = { communityId?: string; authorId?: string; saved?: boolean; canPost?: boolean }
+
+export function PostsFeed(props: PostsFeedProps) {
+  const { user } = useAuth()
+  return <PostsFeedContent key={JSON.stringify([props.authorId, props.communityId, props.saved, user?.id])} {...props}/>
+}
+
+function PostsFeedContent({communityId,authorId,saved=false,canPost=true}:PostsFeedProps) {
   useLocale();const {user}=useAuth();const [params]=useSearchParams()
   const [rows,setRows]=useState<RichPost[]>([]),[search,setSearch]=useState(''),[draft,setDraft]=useState(''),[following,setFollowing]=useState(false),[page,setPage]=useState(1),[more,setMore]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState('')
   const requestId=useRef(0)
-  const load=useCallback(async()=>{const current=++requestId.current;setLoading(true);setError('');if(page===1)setRows([]);try{const query=new URLSearchParams({search,page:String(page)});if(communityId)query.set('communityId',communityId);if(saved)query.set('saved','1');if(following)query.set('following','1');const data=await api<{posts:RichPost[];hasMore:boolean}>(`/api/posts?${query}`);if(current!==requestId.current)return;setRows(prev=>page===1?data.posts:[...prev,...data.posts.filter(post=>!prev.some(old=>old.id===post.id))]);setMore(data.hasMore)}catch(err){if(current===requestId.current)setError(getErrorMessage(err))}finally{if(current===requestId.current)setLoading(false)}},[search,page,communityId,saved,following,user?.id])
+  const load=useCallback(async()=>{const current=++requestId.current;setLoading(true);setError('');if(page===1)setRows([]);try{const query=new URLSearchParams({search,page:String(page)});if(communityId)query.set('communityId',communityId);if(authorId)query.set('authorId',authorId);if(saved)query.set('saved','1');if(following)query.set('following','1');const data=await api<{posts:RichPost[];hasMore:boolean}>(`/api/posts?${query}`);if(current!==requestId.current)return;setRows(prev=>page===1?data.posts:[...prev,...data.posts.filter(post=>!prev.some(old=>old.id===post.id))]);setMore(data.hasMore)}catch(err){if(current===requestId.current)setError(getErrorMessage(err))}finally{if(current===requestId.current)setLoading(false)}},[search,page,communityId,authorId,saved,following,user?.id])
   useEffect(()=>{void load();return()=>{requestId.current++}},[load])
   return <div className="mc-feed">
     <div className="mc-feed-toolbar">
-      <div className="mc-feed-tabs" role="group" aria-label={p('Лента')}>
+      {!authorId&&<div className="mc-feed-tabs" role="group" aria-label={p('Лента')}>
         <button type="button" aria-pressed={!following} onClick={()=>{setFollowing(false);setPage(1)}}>{p('Все')}</button>
         {user&&!saved&&!communityId&&<button type="button" aria-pressed={following} onClick={()=>{setFollowing(true);setPage(1)}}>{p('Подписки')}</button>}
         {user&&!saved&&<Link to="/saved">{p('Сохранённое')}</Link>}
-      </div>
+      </div>}
       <form className="mc-feed-search" role="search" onSubmit={event=>{event.preventDefault();setSearch(draft);setPage(1)}}>
         <input type="search" aria-label={p('Поиск публикаций')} placeholder={p('Поиск публикаций')} maxLength={200} value={draft} onChange={event=>setDraft(event.target.value)}/>
         <button type="submit" className="button button-secondary" aria-label={p('Найти')} title={p('Найти')}><Icon name="search"/></button>
       </form>
     </div>
-    {!saved&&canPost&&(user?<details id="new-post" className="panel mc-compose mc-feed-compose" open={params.get('compose')==='1'?true:undefined}>
+    {!saved&&canPost&&(!authorId||authorId===user?.id)&&(user?<details id="new-post" className="panel mc-compose mc-feed-compose" open={params.get('compose')==='1'?true:undefined}>
       <summary><span className="mc-compose-plus"><Icon name="plus" size={22}/></span><span>{p('Что хотите рассказать другим райдерам?')}</span><span className="mc-compose-label">{p('Новая публикация')}</span></summary>
       <PostEditor communityId={communityId} onSaved={post=>{setRows(items=>[post,...items]);setPage(1)}}/>
     </details>:<p className="callout mc-feed-login">{p('Войдите, чтобы опубликовать запись.')} <Link to="/login">{p('Войти')}</Link></p>)}
     {error&&<ErrorState message={error} onRetry={load}/>}
     <div className="post-list mc-post-list" aria-busy={loading}>{rows.map(post=><PostCard key={post.id} post={post} onChange={next=>setRows(items=>saved&&!next.isSaved?items.filter(item=>item.id!==next.id):items.map(item=>item.id===next.id?next:item))} onDelete={id=>setRows(items=>items.filter(item=>item.id!==id))}/>)}</div>
-    {loading?<LoadingState/>:!rows.length&&!error?<EmptyState title={p('Пока нет публикаций')} description={p(search?'Попробуйте другой запрос.':'Опубликуйте первую запись.')}/>:null}
+    {loading?<LoadingState/>:!rows.length&&!error?<EmptyState title={p('Пока нет публикаций')} description={p(search?'Попробуйте другой запрос.':authorId&&authorId!==user?.id?'Здесь появятся доступные вам публикации пользователя.':'Опубликуйте первую запись.')}/>:null}
     {more&&<button className="button button-secondary mc-feed-more" disabled={loading} onClick={()=>setPage(value=>value+1)}>{p('Ещё')}</button>}
   </div>
 }

@@ -1,5 +1,7 @@
 import { getLocale } from '../../shared/i18n'
 const en: Record<string, string> = {
+  'Мои публикации': 'My posts',
+  'Здесь появятся доступные вам публикации пользователя.': 'This user’s posts that are visible to you will appear here.',
   'Поиск публикаций': 'Search posts', 'Попробуйте другой запрос.': 'Try another search.',
   'Публикация опубликована.': 'Post published.',
   'По настройкам профиля': 'Use profile setting',

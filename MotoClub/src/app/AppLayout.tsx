@@ -65,7 +65,8 @@ export default function AppLayout() {
         <button className="mc-header-control mc-language" aria-label={t('Язык интерфейса')} onClick={() => setLocale(locale === 'ru' ? 'en' : 'ru')}><Icon name="globe"/><span>{locale.toUpperCase()}</span></button>
         <button className="mc-header-control mc-theme" aria-label={t('Оформление')} onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}><Icon name={resolvedTheme === 'dark' ? 'sun' : 'moon'}/></button>
         {user && <NavLink to="/notifications" className="mc-header-control" aria-label={t('Уведомления')}><Icon name="bell"/>{unread > 0 && <span className="count-badge">{unread > 99 ? '99+' : unread}</span>}</NavLink>}
-        <details className="road-user" key={pathname + search}>
+        {user && <Link to="/profile" className="mc-header-control mc-desktop-profile" aria-label={t('Профиль')}><Avatar name={user.displayName} url={user.profile?.avatarUrl}/></Link>}
+        <details className="road-user mc-mobile-sections" key={pathname + search}>
           <summary aria-label={t(user ? 'Меню профиля' : 'Все разделы')}>{user ? <Avatar name={user.displayName} url={user.profile?.avatarUrl}/> : <Icon name="menu"/>}</summary>
           <nav className="road-user-menu" aria-label={t('Все разделы')}>{secondaryNavigation()}{user && <button onClick={() => void logout()}><Icon name="logout"/>{t('Выйти')}</button>}</nav>
         </details>

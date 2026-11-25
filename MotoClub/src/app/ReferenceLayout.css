@@ -475,3 +475,12 @@
     grid-template-columns: 180px minmax(0, 1fr);
   }
 }
+
+/* The full secondary menu is needed only when the sidebar is hidden. */
+.mc-reference-app .mc-mobile-sections { display:none; }
+.mc-desktop-profile .mc-avatar { width:36px;height:36px; }
+.mc-desktop-profile:focus-visible { outline:3px solid var(--focus);outline-offset:3px; }
+@media(max-width:700px) {
+  .mc-reference-app .mc-mobile-sections { display:block; }
+  .mc-reference-app .mc-desktop-profile { display:none; }
+}
