@@ -12,6 +12,7 @@ import './AuthPage.css'
 
 function getGoogleError(code: string | null) {
   switch (code) {
+    case 'blocked': return t('Аккаунт заблокирован администратором')
     case 'cancelled':
       return t("Вход через Google отменён. Вы можете попробовать снова.")
     case 'expired':

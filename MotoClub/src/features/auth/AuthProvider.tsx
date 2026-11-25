@@ -16,6 +16,11 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
+  useEffect(() => {
+    const blocked = () => setUser(null)
+    window.addEventListener('motoclub:blocked', blocked)
+    return () => window.removeEventListener('motoclub:blocked', blocked)
+  }, [])
 
   useEffect(() => {
     let active = true

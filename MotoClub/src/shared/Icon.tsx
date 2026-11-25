@@ -1,4 +1,5 @@
 const paths: Record<string, string[]> = {
+  search: ['M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z','m15 15 6 6'],
   message: ['M4 4h16v12H9l-5 4V4Z', 'M8 8h8', 'M8 12h5'],
   bell: ['M6 9a6 6 0 0 1 12 0v6l2 3H4l2-3V9Z', 'M10 21h4'],
   settings: ['M4 6h16', 'M4 12h16', 'M4 18h16', 'M8 4v4', 'M16 10v4', 'M9 16v4'],

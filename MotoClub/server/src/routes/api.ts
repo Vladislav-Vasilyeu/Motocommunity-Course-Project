@@ -10,6 +10,7 @@ import { notificationsRouter } from "./notifications.js";
 import { listingFavoritesRouter } from "./listing-favorites.js";
 import { listingFilters, sellerSummary } from "../services/listing-favorites.service.js";
 import { respondToFriendRequest, sendFriendRequest } from "../services/friend-requests.service.js";
+import { publishNotifications } from '../services/notifications.service.js';
 
 export const apiRouter = Router();
 apiRouter.use(reportsRouter);
@@ -169,6 +170,7 @@ apiRouter.post("/api/friend-requests/:userId", requireAuth, async (request, resp
     const result = await sendFriendRequest(request.userId!, targetUserId);
     if (result.status === "missing-user") { response.status(404).json({ error: { code: "NOT_FOUND", message: "Пользователь не найден" } }); return; }
     if (result.status === "exists") { response.status(409).json({ error: { code: "REQUEST_EXISTS", message: "Заявка уже отправлена или вы уже друзья" } }); return; }
+    await publishNotifications(targetUserId);
     response.status(201).json({ request: result.request });
   } catch (error) { next(error); }
 });
@@ -179,6 +181,8 @@ apiRouter.post("/api/friend-requests/:id/respond", requireAuth, async (request, 
     if (!status) { response.status(400).json({ error: { code: "INVALID_STATUS", message: "Укажите accept или decline" } }); return; }
     const changed = await respondToFriendRequest(request.userId!, routeParam(request.params.id), status);
     if (!changed) { response.status(404).json({ error: { code: "NOT_FOUND", message: "Заявка не найдена" } }); return; }
+    const sender = await prisma.friendRequest.findUnique({ where: { id: routeParam(request.params.id) }, select: { senderId: true } });
+    if (sender && status === 'ACCEPTED') await publishNotifications(sender.senderId);
     response.json({ status });
   } catch (error) { next(error); }
 });

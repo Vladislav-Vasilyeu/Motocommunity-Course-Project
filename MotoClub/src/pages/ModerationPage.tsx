@@ -13,7 +13,7 @@ export default function ModerationPage() {
   useLocale()
   const { user, loading } = useAuth()
   if (loading) return <LoadingState/>
-  if (!user || !['MODERATOR', 'ADMIN'].includes(user.role ?? '')) return <EmptyState title={t('Недостаточно прав')} description={t('Этот раздел доступен модераторам и администраторам.')} action={!user && <Link className="button button-primary" to="/login">{t('Войти')}</Link>}/>
+  if (!user) return <EmptyState title={t('Недостаточно прав')} description={t('Этот раздел доступен модераторам и администраторам.')} action={!user && <Link className="button button-primary" to="/login">{t('Войти')}</Link>}/>
   return <ModerationQueue key={user.id} userId={user.id}/>
 }
 
@@ -30,6 +30,7 @@ function ModerationQueue({ userId }: { userId: string }) {
 }
 
 function ReviewCard({ report, onSaved }: { report: Report; onSaved: () => void }) {
+  const userIsAdmin = useAuth().user?.role === 'ADMIN'
   const [note, setNote] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('')
   async function review(action: ReportAction) {
     if (busy) return
@@ -54,7 +55,7 @@ function ReviewCard({ report, onSaved }: { report: Report; onSaved: () => void }
       <div className="report-actions">
         <button className="button button-primary" disabled={busy} onClick={() => void review('RESOLVE')}>{t(busy ? 'Сохраняю…' : 'Решить')}</button>
         <button className="button button-secondary" disabled={busy} onClick={() => void review('DISMISS')}>{t('Отклонить')}</button>
-        {report.targetType !== 'USER' && <button className="button button-quiet" disabled={busy} onClick={() => void review('DELETE_TARGET')}>{t('Удалить объект')}</button>}
+        {report.targetType !== 'USER' && (report.targetType !== 'COMMUNITY' || userIsAdmin) && <button className="button button-quiet" disabled={busy} onClick={() => void review('DELETE_TARGET')}>{t('Удалить объект')}</button>}
       </div>
     </> : report.note && <p>{t('Комментарий модератора')}: {report.note}</p>}
   </li>

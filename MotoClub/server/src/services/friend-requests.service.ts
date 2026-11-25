@@ -6,7 +6,7 @@ export async function sendFriendRequest(senderId: string, receiverId: string) {
   for (let attempt = 0; ; attempt++) {
     try {
       return await prisma.$transaction(async (tx) => {
-        const receiver = await tx.user.findUnique({ where: { id: receiverId }, select: { id: true } });
+        const receiver = await tx.user.findFirst({ where: { id: receiverId, isBlocked: false }, select: { id: true } });
         if (!receiver) return { status: "missing-user" as const };
         const [same, reverse, friendship] = await Promise.all([
           tx.friendRequest.findUnique({ where: { senderId_receiverId: { senderId, receiverId } } }),

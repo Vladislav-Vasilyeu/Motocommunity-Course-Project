@@ -1,5 +1,7 @@
 import { prisma } from "../db/client.js";
-import { createNotification } from "./notifications.service.js";
+import { createNotification, publishNotifications } from "./notifications.service.js";
+import { notifyUser } from "./realtime.js";
+import { canContact } from "./privacy.service.js";
 
 const userSummary = { id: true, displayName: true };
 const messageFields = { id: true, senderId: true, recipientId: true, content: true, createdAt: true };
@@ -64,8 +66,9 @@ export async function getDialogHistory(userId: string, peerId: string, cursor?: 
 }
 
 export async function sendMessage(senderId: string, recipientId: string, content: string) {
+  if (!await canContact(senderId, recipientId, "directPolicy")) return "forbidden" as const;
   const pair = dialogPair(senderId, recipientId);
-  return prisma.$transaction(async (tx) => {
+  const message = await prisma.$transaction(async (tx) => {
     const recipient = await tx.user.findUnique({ where: { id: recipientId }, select: { id: true } });
     if (!recipient) return null;
     await tx.dialog.createMany({ data: pair, skipDuplicates: true });
@@ -81,4 +84,8 @@ export async function sendMessage(senderId: string, recipientId: string, content
     await createNotification(tx, "NEW_MESSAGE", senderId, recipientId);
     return message;
   });
+  if (message) {
+    await Promise.all([notifyUser(senderId, "direct:message", message), notifyUser(recipientId, "direct:message", message), publishNotifications(recipientId)]);
+  }
+  return message;
 }

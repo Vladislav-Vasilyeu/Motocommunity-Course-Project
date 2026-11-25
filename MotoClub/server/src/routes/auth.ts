@@ -61,6 +61,7 @@ authRouter.post("/api/auth/login", async (request, response, next) => {
       response.status(401).json({ error: { code: "INVALID_CREDENTIALS", message: "Неверный email или пароль" } });
       return;
     }
+    if (user.isBlocked) { response.status(403).json({ error: { code: "USER_BLOCKED", message: "Аккаунт заблокирован администратором" } }); return; }
     response.cookie("motoclub_session", createSessionToken(user.id, user.role), sessionCookieOptions());
     response.json({ user: { id: user.id, email: user.email, displayName: user.displayName, role: user.role } });
   } catch (error) {

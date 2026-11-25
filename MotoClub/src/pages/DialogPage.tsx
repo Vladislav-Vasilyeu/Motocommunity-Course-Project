@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, LoadingState, PageTitle } from '../shared/ui'
 import './routes-messages.css'
 import { usePageResource } from './usePageResource'
 import type { Dialog } from '../shared/types'
+import { useRealtimeEvent } from '../features/realtime/useRealtimeEvent'
 
 type HistoryState = { key: string; revision: number; userName: string; messages: DirectMessage[]; nextCursor: string | null; loading: boolean; error: string }
 const emptyHistory = (key: string, revision = -1): HistoryState => ({ key, revision, userName: '', messages: [], nextCursor: null, loading: true, error: '' })
@@ -30,6 +31,13 @@ export default function DialogPage() {
   const [operationError, setOperationError] = useState({ key: '', message: '' })
   const endpoint = userId ? `/api/dialogs/${encodeURIComponent(userId)}/messages` : ''
   const valid = Boolean(user && userId && userId !== user.id)
+  useRealtimeEvent<DirectMessage>('direct:message', message => {
+    if (!user || !userId || !((message.senderId === user.id && message.recipientId === userId) || (message.senderId === userId && message.recipientId === user.id))) return
+    if (history.key !== key || history.loading || history.revision !== revision) { setRevision(value => value + 1); dialogs.reload(); return }
+    setHistory(previous => previous.key === key && !previous.loading ? { ...previous, messages: uniqueMessages([...previous.messages, message]) } : previous)
+    dialogs.reload()
+  })
+  useRealtimeEvent('connect', () => { setRevision(value => value + 1); dialogs.reload() })
 
   useEffect(() => {
     if (!valid) return

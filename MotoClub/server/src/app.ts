@@ -6,6 +6,14 @@ import { googleAuthRouter } from "./routes/google-auth.js";
 import { apiRouter } from "./routes/api.js";
 import { tripParticipantsRouter } from "./routes/trip-participants.js";
 import { healthRouter } from "./routes/health.js";
+import { communitiesCompleteRouter } from './routes/communities-complete.js';
+import { adminRouter } from './routes/admin.js';
+import { accountCompleteRouter } from './routes/account-complete.js';
+import { motorcyclesCompleteRouter } from './routes/motorcycles-complete.js';
+import { postsRouter } from './routes/posts.js';
+import { mediaRouter } from './routes/media.js';
+import { groupsRouter } from './routes/groups.js';
+import { listingsCompleteRouter } from './routes/listings-complete.js';
 
 export function createApp() {
   const app = express();
@@ -14,6 +22,14 @@ export function createApp() {
   app.use(express.json({ limit: "64kb" }));
   app.use(authRouter);
   app.use(googleAuthRouter);
+  app.use(accountCompleteRouter);
+  app.use(communitiesCompleteRouter);
+  app.use(adminRouter);
+  app.use(motorcyclesCompleteRouter);
+  app.use(postsRouter);
+  app.use(mediaRouter);
+  app.use(groupsRouter);
+  app.use(listingsCompleteRouter);
   app.use(apiRouter);
   app.use(tripParticipantsRouter);
   app.use(healthRouter);

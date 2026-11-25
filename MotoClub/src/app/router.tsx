@@ -2,6 +2,12 @@ import { lazy, Suspense } from 'react'
 import { createBrowserRouter, Link } from 'react-router'
 import AppLayout from './AppLayout'
 import { useLocale } from '../shared/i18n'
+const AdminPage = lazy(() => import('../pages/AdminPage'))
+const GroupChatPage = lazy(() => import('../pages/GroupChatPage'))
+const UserPage = lazy(() => import('../pages/UserPage'))
+const SearchPage = lazy(() => import('../pages/SearchPage'))
+const PostPage = lazy(() => import('../pages/PostPage'))
+const SavedPostsPage = lazy(() => import('../pages/SavedPostsPage'))
 
 const SettingsPage = lazy(() => import('../pages/SettingsPage'))
 const ReportsPage = lazy(() => import('../pages/ReportsPage'))
@@ -24,7 +30,7 @@ const ProfilePage = lazy(() => import('../pages/ProfilePage'))
 const AuthPage = lazy(() => import('../pages/AuthPage'))
 
 function PageLoader() { const { t } = useLocale(); return <div className="loading-block" role="status">{t("Загружаю страницу…")}</div> }
-function wrap(Page: React.LazyExoticComponent<() => React.JSX.Element>) { return <Suspense fallback={<PageLoader />}><Page /></Suspense> }
+function wrap(Page: React.LazyExoticComponent<() => React.JSX.Element | null>) { return <Suspense fallback={<PageLoader />}><Page /></Suspense> }
 
 function NotFoundPage() {
   const { t } = useLocale()
@@ -33,6 +39,13 @@ function NotFoundPage() {
 
 export const router = createBrowserRouter([
   { element: <AppLayout />, children: [
+    { path: '/admin', element: wrap(AdminPage) },
+    { path: '/groups/:groupId', element: wrap(GroupChatPage) },
+    { path: '/users/:id', element: wrap(UserPage) },
+    { path: '/profile/:id', element: wrap(UserPage) },
+    { path: '/search', element: wrap(SearchPage) },
+    { path: '/posts/:id', element: wrap(PostPage) },
+    { path: '/saved', element: wrap(SavedPostsPage) },
     { path: '/settings', element: wrap(SettingsPage) },
     { path: '/reports', element: wrap(ReportsPage) },
     { path: '/moderation', element: wrap(ModerationPage) },

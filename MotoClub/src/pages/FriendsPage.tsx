@@ -1,37 +1,34 @@
 import './reference-account.css'
-import ReportButton from '../features/reports/ReportButton'
-import { t, useLocale } from '../shared/i18n'
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../features/auth/AuthProvider'
+import { useLocale } from '../shared/i18n'
 import { api, getErrorMessage } from '../shared/api'
-import type { FriendRequest, User } from '../shared/types'
+import type { User } from '../shared/types'
 import { EmptyState, ErrorState, LoadingState, PageTitle } from '../shared/ui'
+import { useDebouncedValue, usePageResource } from './usePageResource'
+import ReportButton from '../features/reports/ReportButton'
 
-export default function FriendsPage() {
-  useLocale()
-  const { user, loading: authLoading } = useAuth(); const [friends, setFriends] = useState<User[]>([]); const [requests, setRequests] = useState<FriendRequest[]>([]); const [riders, setRiders] = useState<User[]>([]); const [query, setQuery] = useState(''); const [loading, setLoading] = useState(false); const [searching, setSearching] = useState(false); const [error, setError] = useState('')
-  const loadConnections = useCallback(async () => { if (!user) return; setLoading(true); setError(''); try { const data = await api<{ friends: User[]; requests: FriendRequest[] }>('/api/friends'); setFriends(data.friends); setRequests(data.requests) } catch (err) { setError(getErrorMessage(err)) } finally { setLoading(false) } }, [user])
-  useEffect(() => { void loadConnections() }, [loadConnections])
-  useEffect(() => {
-    if (!user) return
-    let active = true
-    const timeout = window.setTimeout(async () => {
-      setSearching(true)
-      try { const directory = await api<{ users: User[] }>(`/api/users?search=${encodeURIComponent(query.trim())}`); if (active) setRiders(directory.users.filter((rider) => !friends.some((friend) => friend.id === rider.id))) }
-      catch (err) { if (active) setError(getErrorMessage(err)) }
-      finally { if (active) setSearching(false) }
-    }, query.trim() ? 280 : 0)
-    return () => { active = false; window.clearTimeout(timeout) }
-  }, [friends, query, user])
-  async function respond(request: FriendRequest, status: 'accept' | 'decline') { try { await api(`/api/friend-requests/${request.id}/respond`, { method: 'POST', body: JSON.stringify({ status }) }); setRequests((items) => items.filter((item) => item.id !== request.id)); if (status === 'accept') setFriends((items) => [...items, request.sender]) } catch (err) { setError(getErrorMessage(err)) } }
-  async function sendRequest(rider: User) { try { await api(`/api/friend-requests/${rider.id}`, { method: 'POST', body: '{}' }); setRiders((items) => items.filter((item) => item.id !== rider.id)) } catch (err) { setError(getErrorMessage(err)) } }
-  if (authLoading) return <LoadingState label={t("Проверяю вход…")}/>
-  return <div className="mc-account-page mc-connections-page"><PageTitle eyebrow={t("Личное")} title={t("Друзья")} description={t("Заявки и райдеры MotoClub.")}/>{!user ? <div className="panel callout">{t("Войдите, чтобы управлять контактами.")}{' '}<Link to="/login">{t("Войти")}</Link></div> : <>
-    <label className="panel search-field"><span>{t("Найти райдера")}</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Имя или город")}/></label>
-    {error && <ErrorState message={error} onRetry={loadConnections}/ >}{loading ? <LoadingState/> : <>
-      <section className="list-section"><h2>{t("Входящие заявки")}{' '}<span className="count-badge">{requests.length}</span></h2>{requests.length === 0 ? <p className="muted">{t("Новых заявок нет.")}</p> : <div className="card-grid mc-people-list">{requests.map((request) => <article className="panel person-card" key={request.id}><span className="avatar">{request.sender.displayName.slice(0, 1)}</span><strong>{request.sender.displayName}</strong><div className="card-actions"><button className="button button-primary" onClick={() => void respond(request, 'accept')}>{t("Принять")}</button><button className="button button-quiet" onClick={() => void respond(request, 'decline')}>{t("Отклонить")}</button><ReportButton targetType="USER" targetId={request.sender.id}/></div></article>)}</div>}</section>
-      <section className="list-section"><h2>{t("Мой круг")}{' '}<span className="count-badge">{friends.length}</span></h2>{friends.length === 0 ? <EmptyState title={t("Список пока пуст")} description={t("Найдите райдеров и отправьте заявку.")}/> : <div className="card-grid mc-people-list">{friends.map((friend) => <article className="panel person-card" key={friend.id}><span className="avatar">{friend.displayName.slice(0, 1)}</span><strong>{friend.displayName}</strong><small>{friend.profile?.city || t("Райдер MotoClub")}</small><Link className="button button-secondary" to={`/messages/${friend.id}`}>{t("Написать")}</Link><ReportButton targetType="USER" targetId={friend.id}/></article>)}</div>}</section>
-      <section className="list-section"><h2>{t("Райдеры MotoClub")}</h2>{searching ? <LoadingState label={t("Ищу райдеров…")}/> : riders.length === 0 ? <p className="muted">{t("Никого не нашли по этому запросу.")}</p> : <div className="card-grid mc-people-list">{riders.map((rider) => <article className="panel person-card" key={rider.id}><span className="avatar">{rider.displayName.slice(0, 1)}</span><strong>{rider.displayName}</strong><small>{rider.profile?.city || t("Райдер MotoClub")}</small><button className="button button-secondary" onClick={() => void sendRequest(rider)}>{t("Добавить в друзья")}</button>{user.id !== rider.id && <ReportButton targetType="USER" targetId={rider.id}/>}</article>)}</div>}</section>
-    </>}</>}</div>
+type Request = { id:string;sender?:User;receiver?:User }
+type Connections={friends:User[];incoming:Request[];outgoing:Request[];following:User[];followers:User[]}
+export default function FriendsPage(){
+ const {user,loading:authLoading}=useAuth(),{t}=useLocale()
+ const [query,setQuery]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[tab,setTab]=useState('friends')
+ const q=useDebouncedValue(query)
+ const connections=usePageResource<Connections>(user?'/api/connections':null,user?.id)
+ const riders=usePageResource<{users:(User&{isFollowing?:boolean})[]}>(user?`/api/users?search=${encodeURIComponent(q)}`:null,user?.id)
+ async function action(path:string,method:string,body?:unknown){setBusy(true);setError('');try{await api(path,{method,...(body?{body:JSON.stringify(body)}:{})});connections.reload();riders.reload()}catch(e){setError(getErrorMessage(e))}finally{setBusy(false)}}
+ if(authLoading)return <LoadingState/>
+ const data=connections.data
+ function person(u:User,buttons:React.ReactNode){return <article className="panel person-card" key={u.id}><span className="avatar">{u.displayName[0]}</span><strong><Link to={`/users/${u.id}`}>{u.displayName}</Link></strong><small>{u.profile?.city||t('Райдер MotoClub')}</small><div className="card-actions">{buttons}<Link className="button button-secondary" to={`/messages/${u.id}`}>{t('Написать')}</Link><ReportButton targetType="USER" targetId={u.id}/></div></article>}
+ return <div className="mc-account-page mc-connections-page"><PageTitle eyebrow={t('Люди сообщества')} title={t('Друзья и подписки')} description={t('Находите райдеров и управляйте своим кругом общения.')}/>{!user?<EmptyState title={t('Войдите в аккаунт')} description={t('Войдите, чтобы управлять контактами.')} action={<Link className="button button-primary" to="/login">{t('Войти')}</Link>}/>:<>
+ {error&&<ErrorState message={error}/ >}{connections.error&&<ErrorState message={connections.error} onRetry={connections.reload}/>}
+ <div className="personal-filters">{[['friends','Друзья'],['requests','Заявки'],['following','Подписки'],['followers','Подписчики']].map(([id,label])=><button className="category-chip" aria-pressed={tab===id} key={id} onClick={()=>setTab(id)}>{t(label)} {data&&id!=='requests'?data[id as 'friends'|'following'|'followers'].length:''}</button>)}</div>
+ {connections.loading?<LoadingState/>:data&&<>
+ {tab==='friends'&&<section className="list-section"><h2>{t('Мой круг')}</h2><div className="mc-people-list">{data.friends.map(u=>person(u,<button className="button button-danger-quiet" disabled={busy} onClick={()=>{if(window.confirm(t('Удалить из друзей?')))void action(`/api/friends/${u.id}`,'DELETE')}}>{t('Удалить из друзей')}</button>))}</div>{!data.friends.length&&<p className="muted">{t('Список пока пуст')}</p>}</section>}
+ {tab==='requests'&&<><section className="list-section"><h2>{t('Входящие заявки')}</h2><div className="mc-people-list">{data.incoming.map(r=>r.sender&&person(r.sender,<><button className="button button-primary" disabled={busy} onClick={()=>void action(`/api/friend-requests/${r.id}/respond`,'POST',{status:'accept'})}>{t('Принять')}</button><button className="button button-quiet" disabled={busy} onClick={()=>void action(`/api/friend-requests/${r.id}/respond`,'POST',{status:'decline'})}>{t('Отклонить')}</button></>))}</div>{!data.incoming.length&&<p className="muted">{t('Новых заявок нет.')}</p>}</section><section className="list-section"><h2>{t('Исходящие заявки')}</h2><div className="mc-people-list">{data.outgoing.map(r=>r.receiver&&person(r.receiver,<button className="button button-quiet" disabled={busy} onClick={()=>void action(`/api/friend-requests/${r.id}`,'DELETE')}>{t('Отозвать заявку')}</button>))}</div>{!data.outgoing.length&&<p className="muted">{t('Список пока пуст')}</p>}</section></>}
+ {(tab==='following'||tab==='followers')&&<section className="list-section"><h2>{t(tab==='following'?'Подписки':'Подписчики')}</h2><div className="mc-people-list">{data[tab].map(u=>person(u,data.following.some(f=>f.id===u.id)?<button className="button button-quiet" disabled={busy} onClick={()=>void action(`/api/users/${u.id}/follow`,'DELETE')}>{t('Отписаться')}</button>:<button className="button button-primary" disabled={busy} onClick={()=>void action(`/api/users/${u.id}/follow`,'PUT')}>{t('Подписаться')}</button>))}</div>{!data[tab].length&&<p className="muted">{t('Список пока пуст')}</p>}</section>}
+ </>}
+ <section className="list-section"><h2>{t('Найти райдера')}</h2><label className="panel search-field"><span>{t('Поиск')}</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t('Имя или город')}/></label>{riders.loading?<LoadingState/>:riders.error?<ErrorState message={riders.error} onRetry={riders.reload}/>:<div className="mc-people-list">{riders.data?.users.filter(u=>u.id!==user.id).map(u=>person(u,<>{data?.friends.some(f=>f.id===u.id)?<span className="status-pill">{t('Друзья')}</span>:<button className="button button-secondary" disabled={busy||data?.outgoing.some(r=>r.receiver?.id===u.id)||data?.incoming.some(r=>r.sender?.id===u.id)} onClick={()=>void action(`/api/friend-requests/${u.id}`,'POST')}>{t(data?.outgoing.some(r=>r.receiver?.id===u.id)?'Заявка отправлена':'Добавить в друзья')}</button>}<button className="button button-quiet" disabled={busy} onClick={()=>void action(`/api/users/${u.id}/follow`,u.isFollowing?'DELETE':'PUT')}>{t(u.isFollowing?'Отписаться':'Подписаться')}</button></>))}</div>}</section>
+ </>}</div>
 }

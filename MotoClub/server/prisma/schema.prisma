@@ -13,6 +13,29 @@ enum UserRole {
   ADMIN
 }
 
+enum Visibility {
+  PUBLIC
+  FRIENDS
+  PRIVATE
+}
+
+enum ContactPolicy {
+  EVERYONE
+  FRIENDS
+  NOBODY
+}
+
+enum CommunityRole {
+  OWNER
+  MODERATOR
+  MEMBER
+}
+
+enum MembershipStatus {
+  ACTIVE
+  BANNED
+}
+
 enum FriendRequestStatus {
   PENDING
   ACCEPTED
@@ -37,6 +60,24 @@ model User {
   googleSubject          String?           @unique
   displayName            String
   role                   UserRole          @default(USER)
+  isBlocked              Boolean           @default(false)
+  blockReason            String            @default("")
+  profileVisibility      Visibility        @default(PUBLIC)
+  garageVisibility       Visibility        @default(PUBLIC)
+  postVisibility         Visibility        @default(PUBLIC)
+  directPolicy           ContactPolicy     @default(EVERYONE)
+  groupPolicy            ContactPolicy     @default(EVERYONE)
+  mediaAssets            MediaAsset[]
+  comments               PostComment[]
+  reactions              PostReaction[]
+  savedPosts             SavedPost[]
+  following              Follow[]          @relation("Follower")
+  followers              Follow[]          @relation("Followed")
+  eventsOrganized        CommunityEvent[]
+  eventParticipations    EventParticipant[]
+  groupsOwned            GroupConversation[]
+  groupMemberships       GroupMember[]
+  groupMessages          GroupMessage[]
   createdAt              DateTime          @default(now())
   updatedAt              DateTime          @updatedAt
   profile                UserProfile?
@@ -121,6 +162,7 @@ model Motorcycle {
   owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
   maintenanceRecords MaintenanceRecord[]
+  media              MediaAsset[]
 
   @@index([ownerId, createdAt])
 }
@@ -130,6 +172,11 @@ model Post {
   authorId    String
   communityId String?
   content     String
+  visibility  Visibility @default(PUBLIC)
+  media       MediaAsset[]
+  comments    PostComment[]
+  reactions   PostReaction[]
+  savedBy     SavedPost[]
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
   author      User       @relation("PostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
@@ -171,11 +218,13 @@ model Community {
   name        String
   description String            @default("")
   city        String            @default("")
+  rules       String            @default("")
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
   owner       User              @relation("CommunityOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   members     CommunityMember[]
   posts       Post[]
+  events      CommunityEvent[]
 
   @@index([name])
 }
@@ -184,6 +233,8 @@ model CommunityMember {
   communityId String
   userId      String
   joinedAt    DateTime  @default(now())
+  role        CommunityRole @default(MEMBER)
+  status      MembershipStatus @default(ACTIVE)
   community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -207,6 +258,7 @@ model Listing {
   seller      User          @relation("ListingSeller", fields: [sellerId], references: [id], onDelete: Cascade)
 
   favorites   ListingFavorite[]
+  media       MediaAsset[]
 
   @@index([status, category, createdAt])
   @@index([city, status])
@@ -353,12 +405,15 @@ enum NotificationType {
   FRIEND_REQUEST
   FRIEND_REQUEST_ACCEPTED
   NEW_MESSAGE
+  GROUP_MESSAGE
 }
 
 model Notification {
   id          String           @id @default(uuid())
   recipientId String
   actorId     String
+  groupId     String?
+  group       GroupConversation? @relation(fields: [groupId], references: [id], onDelete: Cascade)
   type        NotificationType
   createdAt   DateTime         @default(now())
   readAt      DateTime?
@@ -379,4 +434,122 @@ model ListingFavorite {
 
   @@id([listingId, userId])
   @@index([userId, createdAt])
+}
+
+model MediaAsset {
+  id           String @id @default(uuid())
+  ownerId      String
+  storageName  String @unique
+  originalName String
+  mimeType     String
+  size         Int
+  createdAt    DateTime @default(now())
+  postId       String?
+  motorcycleId String?
+  listingId    String?
+  owner        User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  post         Post? @relation(fields: [postId], references: [id], onDelete: Cascade)
+  motorcycle   Motorcycle? @relation(fields: [motorcycleId], references: [id], onDelete: Cascade)
+  listing      Listing? @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  @@index([postId])
+  @@index([motorcycleId])
+  @@index([listingId])
+}
+
+model PostComment {
+  id        String @id @default(uuid())
+  postId    String
+  authorId  String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  post      Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author    User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  @@index([postId, createdAt, id])
+}
+
+model PostReaction {
+  postId String
+  userId String
+  kind   String @default("LIKE")
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([postId, userId])
+}
+
+model SavedPost {
+  postId String
+  userId String
+  createdAt DateTime @default(now())
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([postId, userId])
+}
+
+model Follow {
+  followerId String
+  followedId String
+  createdAt DateTime @default(now())
+  follower User @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  followed User @relation("Followed", fields: [followedId], references: [id], onDelete: Cascade)
+  @@id([followerId, followedId])
+}
+
+model CommunityEvent {
+  id          String @id @default(uuid())
+  communityId String
+  organizerId String
+  title       String
+  description String @default("")
+  location    String
+  startsAt    DateTime
+  status      TripStatus @default(PLANNED)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  organizer   User @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+  participants EventParticipant[]
+  @@index([communityId, startsAt])
+}
+
+model EventParticipant {
+  eventId String
+  userId  String
+  joinedAt DateTime @default(now())
+  event CommunityEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([eventId, userId])
+}
+
+model GroupConversation {
+  id        String @id @default(uuid())
+  name      String
+  ownerId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members GroupMember[]
+  messages GroupMessage[]
+  notifications Notification[]
+}
+
+model GroupMember {
+  groupId String
+  userId String
+  role String @default("MEMBER")
+  joinedAt DateTime @default(now())
+  group GroupConversation @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([groupId, userId])
+}
+
+model GroupMessage {
+  id String @id @default(uuid())
+  groupId String
+  senderId String
+  content String
+  createdAt DateTime @default(now())
+  group GroupConversation @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  sender User @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  @@index([groupId, createdAt, id])
 }

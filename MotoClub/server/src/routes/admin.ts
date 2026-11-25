@@ -1,0 +1,13 @@
+import { Router, type ErrorRequestHandler } from 'express';
+import { requireAuth } from '../middleware/auth.js';
+import { prisma } from '../db/client.js';
+import { requireAdmin,adminUserSelect,updateAdminUser } from '../services/admin.service.js';
+import { CommunityError } from '../services/communities-complete.service.js';
+import { disconnectUser } from '../services/realtime.js';
+export const adminRouter=Router();
+adminRouter.use('/api/admin',requireAuth,async(q,_s,next)=>{await requireAdmin(prisma,q.userId!);next();});
+adminRouter.get('/api/admin/users',async(q,s)=>{const search=typeof q.query.q==='string'?q.query.q.trim().slice(0,100):'';s.json({users:await prisma.user.findMany({where:search?{OR:[{displayName:{contains:search,mode:'insensitive'}},{email:{contains:search,mode:'insensitive'}}]}:{},select:adminUserSelect,orderBy:{createdAt:'desc'},take:200})});});
+adminRouter.patch('/api/admin/users/:id',async(q,s)=>{const user=await updateAdminUser(q.userId!,String(q.params.id),q.body??{});if(user.isBlocked)disconnectUser(user.id);s.json({user});});
+adminRouter.get('/api/admin/content',async(_q,s)=>{const [communities,posts,listings]=await Promise.all([prisma.community.findMany({include:{owner:{select:{id:true,displayName:true}}},orderBy:{createdAt:'desc'},take:100}),prisma.post.findMany({include:{author:{select:{id:true,displayName:true}}},orderBy:{createdAt:'desc'},take:100}),prisma.listing.findMany({include:{seller:{select:{id:true,displayName:true}}},orderBy:{createdAt:'desc'},take:100})]);s.json({communities,posts,listings});});
+adminRouter.delete('/api/admin/content/:type/:id',async(q,s)=>{const id=String(q.params.id);if(q.params.type==='communities')await prisma.community.deleteMany({where:{id}});else if(q.params.type==='posts')await prisma.post.deleteMany({where:{id}});else if(q.params.type==='listings')await prisma.listing.deleteMany({where:{id}});else throw new CommunityError(400,'INVALID_TARGET','Неизвестный тип объекта');s.json({ok:true});});
+const errors:ErrorRequestHandler=(e,_q,s,next)=>{if(e instanceof CommunityError){s.status(e.status).json({error:{code:e.code,message:e.message}});return;}next(e);};adminRouter.use(errors);

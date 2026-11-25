@@ -42,6 +42,10 @@ dialogsRouter.post<{ userId: string }>("/api/dialogs/:userId/messages", requireA
     return;
   }
   const message = await sendMessage(request.userId!, request.params.userId, content);
+  if (message === "forbidden") {
+    response.status(403).json({ error: { code: "CONTACT_FORBIDDEN", message: "Настройки пользователя запрещают личные сообщения" } });
+    return;
+  }
   if (!message) {
     response.status(404).json({ error: { code: "NOT_FOUND", message: "Пользователь не найден" } });
     return;

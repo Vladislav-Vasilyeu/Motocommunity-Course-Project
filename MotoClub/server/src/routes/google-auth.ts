@@ -153,6 +153,7 @@ googleAuthRouter.get(googleCallbackPath, async (request, response, next) => {
       redirectWithError("email_in_use");
       return;
     }
+    if (user.isBlocked) { redirectWithError("blocked"); return; }
     response.cookie("motoclub_session", createSessionToken(user.id, user.role), sessionCookieOptions());
     response.redirect(new URL("/", origin).href);
   } catch (error) {

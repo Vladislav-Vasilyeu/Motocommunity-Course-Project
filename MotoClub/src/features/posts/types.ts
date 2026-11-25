@@ -1,0 +1,4 @@
+import type { Post } from '../../shared/types'
+import type { MediaItem } from '../media/MediaUploader'
+export type RichPost = Post & { authorId: string; communityId: string | null; visibility: 'PUBLIC'|'FRIENDS'|'PRIVATE'; media: MediaItem[]; myReaction: string|null; isSaved: boolean; _count: {comments:number;reactions:number}; canModerate?: boolean }
+export type Comment = { id: string; content: string; authorId: string; author: {id:string;displayName:string}; createdAt:string }

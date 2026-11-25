@@ -11,6 +11,7 @@ import { locales, useLocale } from '../shared/i18n'
 import { PageTitle } from '../shared/ui'
 import './settings.css'
 import './AuthPage.css'
+import AccountSettings from '../features/account/AccountSettings'
 
 export default function SettingsPage() {
   const { theme, setTheme, storageAvailable } = useTheme()
@@ -40,6 +41,7 @@ export default function SettingsPage() {
       <div aria-live="polite" aria-atomic="true" className="settings-feedback">{!storageAvailable ? <p className="form-error">{t('Не удалось сохранить тему. Выбор действует до закрытия страницы.')}</p> : !localeStorageAvailable ? <p className="form-error">{t('Не удалось сохранить язык. Выбор действует до закрытия страницы.')}</p> : changed ? <p className="success-message">{t('Настройки обновлены.')}</p> : null}</div>
     </div>
     <GoogleConnection />
+    <AccountSettings />
   </div>
 }
 

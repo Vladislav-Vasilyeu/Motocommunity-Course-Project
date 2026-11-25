@@ -1,5 +1,6 @@
 import './reference-social.css'
 import Icon from '../shared/Icon'
+import { useDebouncedValue } from './usePageResource'
 import { t, useLocale, countLabel } from '../shared/i18n'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -14,7 +15,8 @@ export default function CommunitiesPage() {
   const creator = useRef<HTMLDetailsElement>(null)
   function openCreator() { if (creator.current) { creator.current.open = true; creator.current.querySelector('input')?.focus() } }
   const [items, setItems] = useState<Community[]>([]); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const [query, setQuery] = useState('');
-  const load = useCallback(async () => { setLoading(true); setError(''); try { setItems((await api<{ communities: Community[] }>('/api/communities')).communities) } catch (err) { setError(getErrorMessage(err)) } finally { setLoading(false) } }, [])
+  const search = useDebouncedValue(query.trim())
+  const load = useCallback(async () => { setLoading(true); setError(''); try { setItems((await api<{ communities: Community[] }>(`/api/communities?q=${encodeURIComponent(search)}&limit=200`)).communities) } catch (err) { setError(getErrorMessage(err)) } finally { setLoading(false) } }, [search])
   useEffect(() => { void load() }, [load])
   async function create(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (!user) { navigate('/login'); return }; const form = event.currentTarget; setBusy(true); setError(''); try { const result = await api<{ community: Community }>('/api/communities', { method: 'POST', body: JSON.stringify(formObject(form)) }); setItems((current) => [result.community, ...current]); form.reset() } catch (err) { setError(getErrorMessage(err)) } finally { setBusy(false) } }
   const filtered = items.filter((item) => `${item.name} ${item.city} ${item.description}`.toLowerCase().includes(query.toLowerCase()))

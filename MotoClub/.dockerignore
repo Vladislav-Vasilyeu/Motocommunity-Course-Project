@@ -1,0 +1,14 @@
+node_modules
+server
+dist
+.git
+.env
+.env.*
+!.env.example
+design
+output
+docs
+storage
+*.log
+*.tsbuildinfo
+.playwright-cli
