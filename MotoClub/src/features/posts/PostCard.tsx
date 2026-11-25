@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { api, getErrorMessage } from '../../shared/api'
-import { formatDate, useLocale } from '../../shared/i18n'
+import { formatDate, getIntlLocale, useLocale } from '../../shared/i18n'
 import { useAuth } from '../auth/AuthProvider'
 import ReportButton from '../reports/ReportButton'
 import { MediaGallery } from '../media/MediaUploader'
@@ -41,12 +41,13 @@ export default function PostCard({post,onChange,onDelete,expanded=false}:{post:R
       <MediaGallery items={post.media??[]}/>
     </>}
     <div className="mc-post-actionbar">
-      <div className="mc-post-reactions" role="group" aria-label={p('Нравится')}>
-        {(['LIKE','LOVE','FIRE'] as const).map((kind,index)=>{
-          const label=p(['Нравится','Люблю','Огонь'][index])
-          return <button key={kind} type="button" aria-label={label} title={label} aria-pressed={post.myReaction===kind} disabled={!user||busy} onClick={()=>void action(async()=>{
+      <div className="mc-post-reactions" role="group" aria-label={p('Реакции')}>
+        {(['LIKE','DISLIKE'] as const).map(kind=>{
+          const label=p(kind==='LIKE'?'Лайк':'Дизлайк')
+          const count=kind==='LIKE' ? post.reactionCounts.likes : post.reactionCounts.dislikes
+          return <button key={kind} type="button" data-reaction={kind} aria-label={`${label}: ${count.toLocaleString(getIntlLocale())}`} title={label} aria-pressed={post.myReaction===kind} disabled={!user||busy} onClick={()=>void action(async()=>{
             const result=await api<{post:RichPost}>(`/api/posts/${post.id}/reaction`,{method:'PUT',body:JSON.stringify({kind:post.myReaction===kind?null:kind})});onChange(result.post)
-          })}><PostIcon name={kind}/>{index===0&&<span>{post._count?.reactions??0}</span>}</button>
+          })}><PostIcon name={kind}/><span>{new Intl.NumberFormat(getIntlLocale(), {notation:'compact',maximumFractionDigits:1}).format(count)}</span></button>
         })}
       </div>
       <button type="button" className="mc-post-comments-button" aria-label={`${p('Комментарии')}: ${post._count?.comments??0}`} aria-expanded={comments} onClick={()=>setComments(value=>!value)}><PostIcon name="message"/><span>{p('Комментарии')}</span><span>{post._count?.comments??0}</span></button>

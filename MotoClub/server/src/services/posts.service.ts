@@ -5,12 +5,50 @@ import { activeUser, ContentError, mediaSelect, isProfileAvatar } from './media.
 
 const authorSelect = { id: true, displayName: true, profile: { select: { city: true, avatarUrl: true } } } as const;
 const includePost = (viewerId?: string) => ({ author: { select: authorSelect }, community: { select: { id: true, name: true } }, media: { select: mediaSelect }, _count: { select: { comments: true, reactions: true } }, reactions: { where: { userId: viewerId ?? '' }, select: { kind: true } }, savedBy: { where: { userId: viewerId ?? '' }, select: { userId: true } } } as const);
-function serialize(post: Awaited<ReturnType<typeof getPost>>) { return post; }
+type PostReactionKind = 'LIKE' | 'DISLIKE';
+type ReactionCounts = { likes: number; dislikes: number };
+type PostWithRelations = Prisma.PostGetPayload<{ include: ReturnType<typeof includePost> }>;
+
+function normalizeReaction(kind: string | undefined): PostReactionKind | null {
+  if (kind === 'DISLIKE') return 'DISLIKE';
+  // Keep reads compatible with positive reactions written before the data migration.
+  if (kind === 'LIKE' || kind === 'LOVE' || kind === 'FIRE') return 'LIKE';
+  return null;
+}
+
+async function reactionCountsForPosts(postIds: string[]) {
+  const counts = new Map<string, ReactionCounts>();
+  if (!postIds.length) return counts;
+  const groups = await prisma.postReaction.groupBy({
+    by: ['postId', 'kind'],
+    where: { postId: { in: postIds } },
+    _count: { _all: true },
+  });
+  for (const group of groups) {
+    const reaction = normalizeReaction(group.kind);
+    if (!reaction) continue;
+    const total = counts.get(group.postId) ?? { likes: 0, dislikes: 0 };
+    if (reaction === 'LIKE') total.likes += group._count._all;
+    else total.dislikes += group._count._all;
+    counts.set(group.postId, total);
+  }
+  return counts;
+}
+
+async function serializePost(post: PostWithRelations, counts: Map<string, ReactionCounts>, viewerId?: string) {
+  const { reactions, savedBy, ...data } = post;
+  return {
+    ...data,
+    myReaction: normalizeReaction(reactions[0]?.kind),
+    reactionCounts: counts.get(post.id) ?? { likes: 0, dislikes: 0 },
+    isSaved: savedBy.length > 0,
+    canModerate: viewerId ? await canModeratePost(viewerId, data) : false,
+  };
+}
 export async function getPost(id: string, viewerId?: string) {
   const post = await prisma.post.findFirst({ where: { AND: [{ id }, await visiblePostsWhere(viewerId)] }, include: includePost(viewerId) });
   if (!post) throw new ContentError(404, 'NOT_FOUND', 'Публикация не найдена');
-  const { reactions, savedBy, ...data } = post;
-  return { ...data, myReaction: reactions[0]?.kind ?? null, isSaved: savedBy.length > 0, canModerate: viewerId ? await canModeratePost(viewerId, data) : false };
+  return serializePost(post, await reactionCountsForPosts([post.id]), viewerId);
 }
 export async function listPosts(viewerId: string | undefined, query: Record<string, unknown>) {
   const search = typeof query.search === 'string' ? query.search.trim().slice(0, 200) : '';
@@ -29,7 +67,9 @@ export async function listPosts(viewerId: string | undefined, query: Record<stri
     filters.push({ savedBy: { some: { userId: viewerId } } });
   }
   const rows = await prisma.post.findMany({ where: { AND: filters }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: Math.min((page - 1) * take, 100000), take: take + 1, include: includePost(viewerId) });
-  return { posts: await Promise.all(rows.slice(0, take).map(async ({ reactions, savedBy, ...post }) => ({ ...post, myReaction: reactions[0]?.kind ?? null, isSaved: savedBy.length > 0, canModerate: viewerId ? await canModeratePost(viewerId, post) : false }))), hasMore: rows.length > take, page };
+  const posts = rows.slice(0, take);
+  const counts = await reactionCountsForPosts(posts.map(post => post.id));
+  return { posts: await Promise.all(posts.map(post => serializePost(post, counts, viewerId))), hasMore: rows.length > take, page };
 }
 export async function canModeratePost(userId: string, post: { authorId: string; communityId: string | null }) {
   if (post.authorId === userId) return true;
@@ -75,7 +115,7 @@ export async function savePost(userId: string, body: Record<string, unknown>, id
     }
     return post.id;
   });
-  return serialize(await getPost(postId, userId));
+  return getPost(postId, userId);
 }
 export async function deletePost(userId: string, id: string) {
   await activeUser(userId);
@@ -88,8 +128,8 @@ export async function reactPost(userId: string, id: string, kind: unknown) {
   await activeUser(userId); await getPost(id, userId);
   if (kind === null) await prisma.postReaction.deleteMany({ where: { postId: id, userId } });
   else {
-    if (!['LIKE', 'LOVE', 'FIRE'].includes(String(kind))) throw new ContentError(400, 'INVALID_REACTION', 'Выберите реакцию');
-    await prisma.postReaction.upsert({ where: { postId_userId: { postId: id, userId } }, create: { postId: id, userId, kind: String(kind) }, update: { kind: String(kind) } });
+    if (kind !== 'LIKE' && kind !== 'DISLIKE') throw new ContentError(400, 'INVALID_REACTION', 'Выберите реакцию');
+    await prisma.postReaction.upsert({ where: { postId_userId: { postId: id, userId } }, create: { postId: id, userId, kind }, update: { kind } });
   }
   return getPost(id, userId);
 }
