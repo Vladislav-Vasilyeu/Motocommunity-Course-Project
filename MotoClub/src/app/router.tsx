@@ -12,7 +12,6 @@ const SavedPostsPage = lazy(() => import('../pages/SavedPostsPage'))
 const SettingsPage = lazy(() => import('../pages/SettingsPage'))
 const ReportsPage = lazy(() => import('../pages/ReportsPage'))
 const ModerationPage = lazy(() => import('../pages/ModerationPage'))
-const NotificationsPage = lazy(() => import('../pages/NotificationsPage'))
 const MaintenancePage = lazy(() => import('../pages/MaintenancePage'))
 const FeedPage = lazy(() => import('../pages/FeedPage'))
 const TravelPage = lazy(() => import('../pages/TravelPage'))
@@ -72,7 +71,7 @@ export const router = createBrowserRouter([
     { path: '/messages', element: wrap(MessagesPage) },
     { path: '/messages/:userId', element: wrap(DialogPage) },
     { path: '/map', element: <LegacyTravelRedirect/> },
-    { path: '/notifications', element: wrap(NotificationsPage) },
+    { path: '/notifications', element: <Navigate to="/?notifications=1" replace/> },
     { path: '/garage/:motorcycleId/maintenance', element: wrap(MaintenancePage) },
     { path: '/garage/:motorcycleId/maintenance/new', element: wrap(MaintenancePage) },
     { path: '/garage/:motorcycleId/maintenance/:recordId/edit', element: wrap(MaintenancePage) },

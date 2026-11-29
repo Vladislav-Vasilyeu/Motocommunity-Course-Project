@@ -39,7 +39,7 @@ authRouter.post("/api/auth/register", async (request, response, next) => {
         passwordHash: await hashPassword(password),
         profile: { create: {} },
       },
-      select: { id: true, email: true, displayName: true, role: true },
+      select: { id: true, email: true, displayName: true, role: true, profile: true },
     });
     response.cookie("motoclub_session", createSessionToken(user.id, user.role), sessionCookieOptions());
     response.status(201).json({ user });
@@ -56,14 +56,14 @@ authRouter.post("/api/auth/login", async (request, response, next) => {
   try {
     const email = normalizeEmail(request.body?.email);
     const password = typeof request.body?.password === "string" ? request.body.password : "";
-    const user = await prisma.user.findUnique({ where: { email } });
+    const user = await prisma.user.findUnique({ where: { email }, include: { profile: true } });
     if (!user?.passwordHash || !(await verifyPassword(password, user.passwordHash))) {
       response.status(401).json({ error: { code: "INVALID_CREDENTIALS", message: "Неверный email или пароль" } });
       return;
     }
     if (user.isBlocked) { response.status(403).json({ error: { code: "USER_BLOCKED", message: "Аккаунт заблокирован администратором" } }); return; }
     response.cookie("motoclub_session", createSessionToken(user.id, user.role), sessionCookieOptions());
-    response.json({ user: { id: user.id, email: user.email, displayName: user.displayName, role: user.role } });
+    response.json({ user: { id: user.id, email: user.email, displayName: user.displayName, role: user.role, profile: user.profile } });
   } catch (error) {
     next(error);
   }

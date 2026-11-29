@@ -13,6 +13,7 @@ const en: Record<string, string> = {
   'Фото и видео': 'Photos and videos', 'Фото': 'Photos', 'Загружаю…': 'Uploading…', 'Удалить вложение': 'Remove attachment', 'До 8 файлов: фото до 10 МБ, видео до 50 МБ.': 'Up to 8 files: photos up to 10 MB, videos up to 50 MB.',
   'Не более 8 файлов': 'Up to 8 files allowed', 'Фото до 10 МБ, видео до 50 МБ': 'Photos up to 10 MB, videos up to 50 MB',
   'Нравится': 'Like', 'Люблю': 'Love', 'Огонь': 'Fire', 'Убрать реакцию': 'Remove reaction', 'Сохранено': 'Saved',
+  'Действия с комментарием': 'Comment actions',
   'Комментарии': 'Comments', 'Комментарий': 'Comment', 'Отправить': 'Send', 'Пока нет комментариев': 'No comments yet', 'Удалить комментарий?': 'Delete this comment?',
   'Пока нет публикаций': 'No posts yet', 'Опубликуйте первую запись.': 'Publish the first post.', 'Войдите, чтобы опубликовать запись.': 'Sign in to publish a post.', 'Войти': 'Sign in',
   'Открыть публикацию': 'Open post', 'Публикация': 'Post', 'Назад в ленту': 'Back to feed', 'Регистрация': 'Register', 'Что хотите рассказать другим райдерам?': 'What would you like to share with other riders?',

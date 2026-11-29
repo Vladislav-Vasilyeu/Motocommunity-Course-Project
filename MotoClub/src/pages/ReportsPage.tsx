@@ -1,3 +1,4 @@
+import AutoTextarea from '../shared/AutoTextarea'
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '../features/auth/AuthProvider'
@@ -41,7 +42,7 @@ function ReportsContent({ userId }: { userId: string }) {
       <p>{t('Объект')}: {t(targetLabels[initialType as ReportTargetType])}</p>
       <input type="hidden" name="targetType" value={initialType}/>
       <input type="hidden" name="targetId" value={targetId ?? ''}/>
-      <label>{t('Причина (5–2000 символов)')}<textarea name="reason" required minLength={5} maxLength={2000}/></label>
+      <label>{t('Причина (5–2000 символов)')}<AutoTextarea name="reason" required minLength={5} maxLength={2000}/></label>
       {error && <ErrorState message={error}/>}
       <button disabled={busy} className="button button-primary">{t(busy ? 'Отправляю…' : 'Отправить жалобу')}</button>
       {sent && <p className="report-feedback" role="status">{t('Жалоба отправлена модератору.')}</p>}

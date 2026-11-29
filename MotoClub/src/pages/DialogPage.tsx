@@ -1,3 +1,4 @@
+import AutoTextarea from '../shared/AutoTextarea'
 import './reference-account.css'
 import { t, useLocale, getIntlLocale } from '../shared/i18n'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
@@ -90,7 +91,7 @@ export default function DialogPage() {
       {!current.messages.length && <EmptyState title={t("Начните разговор")} description={t("Первое сообщение появится здесь после отправки.")}/>}
       <ol className="conversation-log" aria-label={t("История сообщений")} aria-live="polite" aria-relevant="additions">{current.messages.map((message) => <li key={message.id} className={`message-bubble ${message.senderId === user.id ? 'message-own' : ''}`}><span className="sr-only">{message.senderId === user.id ? t("Вы") : current.userName}: </span><p>{message.content}</p><time dateTime={message.createdAt}>{new Intl.DateTimeFormat(getIntlLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(message.createdAt))}</time></li>)}</ol>
       {operationError.key === key && operationError.message && <ErrorState message={operationError.message}/>}
-      <form className="message-form" onSubmit={send}><label htmlFor="message-content">{t("Сообщение")}</label><textarea id="message-content" maxLength={2000} required value={content} disabled={sending} onChange={(event) => setDraft({ key, content: event.target.value })} placeholder={t("Напишите участнику…")} rows={3}/><div className="feature-actions"><span className="feature-muted">{content.length} / 2 000</span><button className="button button-primary" disabled={sending || !content.trim()}>{sending ? t("Отправляем…") : t("Отправить")}</button></div></form>
+      <form className="message-form" onSubmit={send}><label htmlFor="message-content">{t("Сообщение")}</label><AutoTextarea id="message-content" maxLength={2000} required value={content} disabled={sending} onChange={(event) => setDraft({ key, content: event.target.value })} placeholder={t("Напишите участнику…")} rows={3}/><div className="feature-actions"><span className="feature-muted">{content.length} / 2 000</span><button className="button button-primary" disabled={sending || !content.trim()}>{sending ? t("Отправляем…") : t("Отправить")}</button></div></form>
     </section>}
     </div>
   </div>

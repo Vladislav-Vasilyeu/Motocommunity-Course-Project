@@ -9,16 +9,22 @@ const select = {
   createdAt: true,
   readAt: true,
   groupId: true,
+  communityId: true,
+  preview: true,
   actor: { select: { id: true, displayName: true } },
 } satisfies Prisma.NotificationSelect;
 
 function serialize(notification: Prisma.NotificationGetPayload<{ select: typeof select }>) {
-  const link = notification.type === "GROUP_MESSAGE" && notification.groupId ? "/groups/" + encodeURIComponent(notification.groupId) : notification.type === "NEW_MESSAGE" ? "/messages/" + encodeURIComponent(notification.actor.id) : "/friends";
+  const link = notification.communityId ? "/communities/" + encodeURIComponent(notification.communityId) : notification.type === "GROUP_MESSAGE" && notification.groupId ? "/groups/" + encodeURIComponent(notification.groupId) : notification.type === "NEW_MESSAGE" ? "/messages/" + encodeURIComponent(notification.actor.id) : "/friends";
   return { ...notification, link };
 }
 
-export function createNotification(tx: Prisma.TransactionClient, type: NotificationType, actorId: string, recipientId: string) {
-  return tx.notification.create({ data: { type, actorId, recipientId }, select: { id: true } });
+export function notificationPreview(content: string) {
+  return content.replace(/<[^>]*>/g, "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 180);
+}
+
+export function createNotification(tx: Prisma.TransactionClient, type: NotificationType, actorId: string, recipientId: string, options: { preview?: string; communityId?: string } = {}) {
+  return tx.notification.create({ data: { type, actorId, recipientId, communityId: options.communityId, preview: notificationPreview(options.preview ?? "") }, select: { id: true } });
 }
 
 export async function listNotifications(recipientId: string) {

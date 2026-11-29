@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, type FormEvent } from 'react'
+import AutoTextarea from '../../shared/AutoTextarea'
+import { useState, useEffect, useCallback, useRef, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { api, getErrorMessage } from '../../shared/api'
 import { formatDate, getIntlLocale, useLocale } from '../../shared/i18n'
@@ -6,6 +7,7 @@ import { useAuth } from '../auth/AuthProvider'
 import ReportButton from '../reports/ReportButton'
 import { MediaGallery } from '../media/MediaUploader'
 import PostEditor from './PostEditor'
+import CommentActions from './CommentActions'
 import { p } from './copy'
 import type { RichPost, Comment } from './types'
 import PostIcon from './PostIcon'
@@ -15,10 +17,48 @@ import './posts.css'
 function Comments({post,onCountChange}:{post:RichPost;onCountChange:(delta:number)=>void}) {
   const {user}=useAuth()
   const [rows,setRows]=useState<Comment[]>([]),[page,setPage]=useState(1),[more,setMore]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState(false),[editing,setEditing]=useState<Comment|null>(null)
+  const formRef = useRef<HTMLFormElement>(null)
   const load=useCallback(async()=>{setLoading(true);setError('');try{const data=await api<{comments:Comment[];hasMore:boolean}>(`/api/posts/${post.id}/comments?page=${page}`);setRows(prev=>page===1?data.comments:[...prev,...data.comments.filter(item=>!prev.some(old=>old.id===item.id))]);setMore(data.hasMore)}catch(err){setError(getErrorMessage(err))}finally{setLoading(false)}},[post.id,page])
   useEffect(()=>{void load()},[load])
+  useEffect(() => {
+    if (!editing) return
+    const field = formRef.current?.querySelector<HTMLTextAreaElement>('textarea')
+    field?.focus({ preventScroll: true })
+    field?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [editing])
   async function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();const form=event.currentTarget;setBusy(true);setError('');try{const result=await api<{comment:Comment}>(`/api/posts/${post.id}/comments${editing?`/${editing.id}`:''}`,{method:editing?'PATCH':'POST',body:JSON.stringify({content:new FormData(form).get('content')})});setRows(prev=>editing?prev.map(row=>row.id===editing.id?result.comment:row):[...prev,result.comment]);if(!editing)onCountChange(1);setEditing(null);form.reset()}catch(err){setError(getErrorMessage(err))}finally{setBusy(false)}}
-  return <section className="mc-comments" aria-label={p('Комментарии')}><h3>{p('Комментарии')}</h3>{error&&<p role="alert">{error} <button className="button button-quiet" onClick={()=>void load()}>{p('Ещё')}</button></p>}{rows.map(row=><article className="mc-comment" key={row.id}><Link to={`/users/${row.author.id}`}><strong>{row.author.displayName}</strong></Link><small> · {formatDate(row.createdAt,{dateStyle:'medium',timeStyle:'short'})}</small><p>{row.content}</p><div className="card-actions">{user?.id===row.authorId&&<button className="button button-quiet" onClick={()=>setEditing(row)}>{p('Редактировать')}</button>}{user&&(user.id===row.authorId||post.canModerate)&&<button className="button button-danger-quiet" disabled={busy} onClick={async()=>{if(!confirm(p('Удалить комментарий?')))return;setBusy(true);try{await api(`/api/posts/${post.id}/comments/${row.id}`,{method:'DELETE'});setRows(items=>items.filter(item=>item.id!==row.id));onCountChange(-1)}catch(err){setError(getErrorMessage(err))}finally{setBusy(false)}}}>{p('Удалить')}</button>}</div></article>)}{loading&&<p aria-live="polite">…</p>}{!loading&&!rows.length&&<p>{p('Пока нет комментариев')}</p>}{more&&<button className="button button-quiet" disabled={loading} onClick={()=>setPage(value=>value+1)}>{p('Ещё')}</button>}{user?<form className="mc-comment-form" key={editing?.id??'new'} onSubmit={submit}><label>{p('Комментарий')}<textarea name="content" required maxLength={2000} defaultValue={editing?.content}/></label><div className="card-actions"><button className="button button-primary" disabled={busy}>{p(editing?'Сохранить':'Отправить')}</button>{editing&&<button type="button" className="button button-quiet" onClick={()=>setEditing(null)}>{p('Отмена')}</button>}</div></form>:<Link to="/login">{p('Войти')}</Link>}</section>
+  async function remove(row: Comment) {
+    if (!confirm(p('Удалить комментарий?'))) return
+    setBusy(true)
+    setError('')
+    try {
+      await api(`/api/posts/${post.id}/comments/${row.id}`, { method: 'DELETE' })
+      setRows(items => items.filter(item => item.id !== row.id))
+      setEditing(current => current?.id === row.id ? null : current)
+      onCountChange(-1)
+    } catch (err) { setError(getErrorMessage(err)) }
+    finally { setBusy(false) }
+  }
+  return <section className="mc-comments" aria-label={p('Комментарии')}>
+    <h3>{p('Комментарии')}</h3>
+    {error&&<p role="alert">{error} <button className="button button-quiet" onClick={()=>void load()}>{p('Ещё')}</button></p>}
+    {rows.map(row=><article className="mc-comment" key={row.id}>
+      <div className="mc-comment-heading">
+        <div className="mc-comment-byline"><Link to={`/users/${row.author.id}`}><strong>{row.author.displayName}</strong></Link><small> · {formatDate(row.createdAt,{dateStyle:'medium',timeStyle:'short'})}</small></div>
+        {user&&(user.id===row.authorId||post.canModerate)&&<CommentActions disabled={busy}
+          onEdit={user.id===row.authorId ? ()=>setEditing(row) : undefined}
+          onDelete={()=>void remove(row)}/>}
+      </div>
+      <p>{row.content}</p>
+    </article>)}
+    {loading&&<p aria-live="polite">…</p>}
+    {!loading&&!rows.length&&<p>{p('Пока нет комментариев')}</p>}
+    {more&&<button className="button button-quiet" disabled={loading} onClick={()=>setPage(value=>value+1)}>{p('Ещё')}</button>}
+    {user?<form ref={formRef} className="mc-comment-form" key={editing?.id??'new'} onSubmit={submit}>
+      <label>{p('Комментарий')}<AutoTextarea name="content" required maxLength={2000} defaultValue={editing?.content}/></label>
+      <div className="card-actions"><button className="button button-primary" disabled={busy}>{p(editing?'Сохранить':'Отправить')}</button>{editing&&<button type="button" className="button button-quiet" disabled={busy} onClick={()=>setEditing(null)}>{p('Отмена')}</button>}</div>
+    </form>:<Link to="/login">{p('Войти')}</Link>}
+  </section>
 }
 export default function PostCard({post,onChange,onDelete,expanded=false}:{post:RichPost;onChange:(post:RichPost)=>void;onDelete:(id:string)=>void;expanded?:boolean}) {
   useLocale();const {user}=useAuth();const [editing,setEditing]=useState(false),[comments,setComments]=useState(expanded),[busy,setBusy]=useState(false),[error,setError]=useState('')

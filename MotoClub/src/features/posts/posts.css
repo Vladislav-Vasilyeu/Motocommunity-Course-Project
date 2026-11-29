@@ -54,7 +54,22 @@
 .mc-post-editor .mc-media-uploader input { min-width:0; width:100%; }
 .mc-post-card .mc-comments h3 { font-size:15px; margin:0 0 8px; }
 .mc-post-card .mc-comment { font-size:13px; line-height:1.6; }
-.mc-post-card .mc-comment > small { color:var(--text-muted); font-size:11px; }
+.mc-comment-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; min-height:44px; }
+.mc-comment-byline { min-width:0; padding-top:10px; overflow-wrap:anywhere; }
+.mc-comment-byline small { color:var(--text-muted); font-size:11px; }
+.mc-comment-actions { flex:none; }
+.mc-comment-actions-trigger { display:grid; place-items:center; width:44px; min-height:44px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--text-muted); font-size:25px; line-height:1; cursor:pointer; }
+.mc-comment-actions-trigger:not(:disabled):hover, .mc-comment-actions.is-open .mc-comment-actions-trigger { background:var(--surface-raised); color:var(--text); }
+.mc-comment-actions-trigger:disabled { opacity:.5; cursor:default; }
+.mc-comment-actions-panel { position:fixed; z-index:1000; display:grid; width:190px; max-width:calc(100vw - 16px); max-height:calc(100dvh - 16px); overflow-y:auto; padding:5px; border:1px solid var(--border-control); border-radius:10px; background:var(--surface); color:var(--text); box-shadow:0 8px 28px var(--shadow); }
+.mc-comment-actions-panel button { min-height:44px; padding:10px 12px; border:0; border-radius:6px; background:transparent; color:var(--text); text-align:left; font:inherit; font-size:13px; cursor:pointer; }
+.mc-comment-actions-panel button:hover { background:var(--surface-raised); }
+.mc-comment-actions-panel .mc-comment-delete { color:var(--danger); }
+.mc-comment-actions-panel button:focus-visible { outline:2px solid var(--focus); outline-offset:-2px; }
+@media (hover:hover) and (pointer:fine) {
+  .mc-comment-actions-trigger { opacity:0; }
+  .mc-comment:hover .mc-comment-actions-trigger, .mc-comment:focus-within .mc-comment-actions-trigger, .mc-comment-actions.is-open .mc-comment-actions-trigger { opacity:1; }
+}
 .mc-post-card .mc-comment > p { margin:8px 0; }
 .mc-post-card .mc-comment .card-actions { border:0; padding:0; margin:0; }
 .mc-post-card .mc-comment .card-actions .button { min-height:32px; font-size:12px; }

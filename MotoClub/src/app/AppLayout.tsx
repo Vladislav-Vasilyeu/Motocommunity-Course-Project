@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../features/auth/AuthProvider'
 import Icon from '../shared/Icon'
@@ -6,7 +6,7 @@ import Avatar from '../shared/Avatar'
 import { useLocale } from '../shared/i18n'
 import { useTheme } from '../features/preferences/theme'
 import { useRealtimeEvent } from '../features/realtime/useRealtimeEvent'
-import { api } from '../shared/api'
+import NotificationCenter from '../features/notifications/NotificationCenter'
 import './RoadPulse.css'
 import './ReferenceLayout.css'
 
@@ -22,7 +22,6 @@ const personalLinks = [
   { to: '/garage', label: 'Мой гараж', icon: 'bike' },
   { to: '/market?favorites=1', label: 'Избранное', icon: 'bookmark' },
   { to: '/friends', label: 'Друзья', icon: 'users' },
-  { to: '/notifications', label: 'Уведомления', icon: 'bell' },
   { to: '/travel', label: 'Мотопутешествия', icon: 'route' },
   { to: '/reports', label: 'Мои жалобы', icon: 'shield' },
   { to: '/settings', label: 'Настройки', icon: 'settings' },
@@ -35,16 +34,7 @@ export default function AppLayout() {
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
   const [signOutError, setSignOutError] = useState(false)
-  const [noticeRevision, setNoticeRevision] = useState(0)
-  const [unread, setUnread] = useState(0)
-  useRealtimeEvent('notification', () => setNoticeRevision(value => value + 1))
   useRealtimeEvent('account:blocked', () => window.dispatchEvent(new Event('motoclub:blocked')))
-  useEffect(() => {
-    if (!user) { setUnread(0); return }
-    const controller = new AbortController()
-    api<{ unreadCount: number }>('/api/notifications', { signal: controller.signal }).then(data => { if (!controller.signal.aborted) setUnread(data.unreadCount) }).catch(() => {})
-    return () => controller.abort()
-  }, [user?.id, noticeRevision])
   const links = [...personalLinks, ...(user?.role === 'ADMIN' ? [{ to: '/moderation', label: 'Модерация', icon: 'shield' }, { to: '/admin', label: 'Администрирование', icon: 'shield' }] : [])]
   function secondaryNavigation() {
     return <>{user && <Link to="/profile"><Icon name="users"/><span>{t('Профиль')}</span></Link>}{links.map(({ to, label, icon }) => <Link key={to} to={to} className={(to === '/travel' ? pathname.startsWith('/travel') : to.includes('?') ? pathname + search === to : pathname === to) ? 'current' : ''}><Icon name={icon}/><span>{t(label)}</span></Link>)}</>
@@ -64,7 +54,7 @@ export default function AppLayout() {
       <div className="road-account">
         <button className="mc-header-control mc-language" aria-label={t('Язык интерфейса')} onClick={() => setLocale(locale === 'ru' ? 'en' : 'ru')}><Icon name="globe"/><span>{locale.toUpperCase()}</span></button>
         <button className="mc-header-control mc-theme" aria-label={t('Оформление')} onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}><Icon name={resolvedTheme === 'dark' ? 'sun' : 'moon'}/></button>
-        {user && <NavLink to="/notifications" className="mc-header-control" aria-label={t('Уведомления')}><Icon name="bell"/>{unread > 0 && <span className="count-badge">{unread > 99 ? '99+' : unread}</span>}</NavLink>}
+        {user && <NotificationCenter key={user.id}/>}
         {user && <Link to="/profile" className="mc-header-control mc-desktop-profile" aria-label={t('Профиль')}><Avatar name={user.displayName} url={user.profile?.avatarUrl}/></Link>}
         <details className="road-user mc-mobile-sections" key={pathname + search}>
           <summary aria-label={t(user ? 'Меню профиля' : 'Все разделы')}>{user ? <Avatar name={user.displayName} url={user.profile?.avatarUrl}/> : <Icon name="menu"/>}</summary>

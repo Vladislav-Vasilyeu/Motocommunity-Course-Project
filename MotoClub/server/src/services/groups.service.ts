@@ -2,7 +2,7 @@ import { prisma } from "../db/client.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import { canContact } from "./privacy.service.js";
 import { notifyUser } from "./realtime.js";
-import { publishNotifications } from "./notifications.service.js";
+import { notificationPreview, publishNotifications } from "./notifications.service.js";
 
 export class GroupError extends Error {
   constructor(public code: string, public status: number, message: string) { super(message); }
@@ -68,7 +68,7 @@ export async function sendGroupMessage(userId: string, groupId: string, content:
     await tx.groupConversation.update({ where: { id: groupId }, data: { updatedAt: new Date() } });
     const recipients = group.members.filter(item => item.userId !== userId);
     if (recipients.length) await tx.notification.createMany({ data: recipients.map(item => ({
-      type: "GROUP_MESSAGE", groupId, actorId: userId, recipientId: item.userId,
+      type: "GROUP_MESSAGE", groupId, actorId: userId, recipientId: item.userId, preview: notificationPreview(content),
     })) });
     return message;
   });

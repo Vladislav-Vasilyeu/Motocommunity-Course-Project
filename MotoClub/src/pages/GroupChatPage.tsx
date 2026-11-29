@@ -1,3 +1,4 @@
+import AutoTextarea from '../shared/AutoTextarea'
 import './reference-account.css'
 import './routes-messages.css'
 import './group-chat.css'
@@ -144,7 +145,7 @@ export default function GroupChatPage() {
             nearBottom: element.scrollHeight - element.clientHeight - element.scrollTop <= 80 }
         }} aria-label={t('История сообщений')} aria-live="polite" aria-relevant="additions">{data.messages.map(message => <li key={message.id} className={`message-bubble ${message.senderId === user.id ? 'message-own' : ''}`}><strong>{message.senderId === user.id ? t('Вы') : message.sender.displayName}</strong><p>{message.content}</p><time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString(getIntlLocale(), { dateStyle: 'short', timeStyle: 'short' })}</time></li>)}</ol>
         {error.key === key && error.text && <ErrorState message={error.text}/>}
-        <form className="message-form" onSubmit={send}><label htmlFor="group-content">{t('Сообщение')}</label><textarea id="group-content" value={content} onChange={event => setDraft({ key, text: event.target.value })} rows={3} required maxLength={2000} disabled={pending}/><div className="feature-actions"><span className="feature-muted">{content.length} / 2 000</span><button className="button button-primary" disabled={pending || !content.trim()}>{t(pending ? 'Отправляем…' : 'Отправить')}</button></div></form>
+        <form className="message-form" onSubmit={send}><label htmlFor="group-content">{t('Сообщение')}</label><AutoTextarea id="group-content" value={content} onChange={event => setDraft({ key, text: event.target.value })} rows={3} required maxLength={2000} disabled={pending}/><div className="feature-actions"><span className="feature-muted">{content.length} / 2 000</span><button className="button button-primary" disabled={pending || !content.trim()}>{t(pending ? 'Отправляем…' : 'Отправить')}</button></div></form>
       </section>
       <aside className="panel group-management"><h2>{c('Участники')} · {data.group.members.length}</h2>
         {owner && <form onSubmit={event => { event.preventDefault(); void operation('', 'PATCH', { name: groupName.trim() }) }}><label>{c('Название группы')}<input required maxLength={100} value={groupName} onChange={event => setName({ key, value: event.target.value })}/></label><button className="button button-secondary" disabled={pending || !groupName.trim()}>{c('Переименовать')}</button></form>}

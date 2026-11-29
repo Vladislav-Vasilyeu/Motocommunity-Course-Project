@@ -81,7 +81,7 @@ export async function sendMessage(senderId: string, recipientId: string, content
       data: { dialogId: dialog.id, senderId, recipientId, content },
       select: messageFields,
     });
-    await createNotification(tx, "NEW_MESSAGE", senderId, recipientId);
+    await createNotification(tx, "NEW_MESSAGE", senderId, recipientId, { preview: content });
     return message;
   });
   if (message) {

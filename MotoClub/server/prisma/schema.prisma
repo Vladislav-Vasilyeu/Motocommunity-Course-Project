@@ -34,6 +34,8 @@ enum CommunityRole {
 enum MembershipStatus {
   ACTIVE
   BANNED
+  PENDING
+  DECLINED
 }
 
 enum FriendRequestStatus {
@@ -225,6 +227,7 @@ model Community {
   members     CommunityMember[]
   posts       Post[]
   events      CommunityEvent[]
+  notifications Notification[]
 
   @@index([name])
 }
@@ -406,6 +409,9 @@ enum NotificationType {
   FRIEND_REQUEST_ACCEPTED
   NEW_MESSAGE
   GROUP_MESSAGE
+  COMMUNITY_JOIN_REQUEST
+  COMMUNITY_JOIN_ACCEPTED
+  COMMUNITY_JOIN_DECLINED
 }
 
 model Notification {
@@ -413,6 +419,9 @@ model Notification {
   recipientId String
   actorId     String
   groupId     String?
+  communityId String?
+  preview     String           @default("")
+  community   Community?       @relation(fields: [communityId], references: [id], onDelete: Cascade)
   group       GroupConversation? @relation(fields: [groupId], references: [id], onDelete: Cascade)
   type        NotificationType
   createdAt   DateTime         @default(now())

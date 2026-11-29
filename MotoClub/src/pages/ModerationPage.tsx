@@ -1,3 +1,4 @@
+import AutoTextarea from '../shared/AutoTextarea'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../features/auth/AuthProvider'
@@ -50,7 +51,7 @@ function ReviewCard({ report, onSaved }: { report: Report; onSaved: () => void }
     <p className="report-meta">ID: {report.targetId}</p>
     {targetLink && <Link to={targetLink}>{t('Открыть объект')}</Link>}
     {report.status === 'PENDING' ? <>
-      <label>{t('Комментарий модератора')}<textarea value={note} onChange={event => setNote(event.target.value)} maxLength={1000} disabled={busy}/></label>
+      <label>{t('Комментарий модератора')}<AutoTextarea value={note} onChange={event => setNote(event.target.value)} maxLength={1000} disabled={busy}/></label>
       {error && <ErrorState message={error}/>}
       <div className="report-actions">
         <button className="button button-primary" disabled={busy} onClick={() => void review('RESOLVE')}>{t(busy ? 'Сохраняю…' : 'Решить')}</button>
