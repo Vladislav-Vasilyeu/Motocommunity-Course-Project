@@ -9,8 +9,6 @@ import type { DirectMessage, MessageHistory } from '../shared/types'
 import { EmptyState, ErrorState, LoadingState } from '../shared/ui'
 import './routes-messages.css'
 import './group-chat.css'
-import { usePageResource } from './usePageResource'
-import type { Dialog } from '../shared/types'
 import { useRealtimeEvent } from '../features/realtime/useRealtimeEvent'
 
 type HistoryState = { key: string; revision: number; userName: string; messages: DirectMessage[]; nextCursor: string | null; loading: boolean; error: string }
@@ -21,7 +19,6 @@ export default function DialogPage() {
   useLocale()
   const { userId } = useParams()
   const { user, loading: authLoading } = useAuth()
-  const dialogs = usePageResource<{ dialogs: Dialog[] }>(user ? '/api/dialogs' : null, user?.id)
   const key = `${user?.id ?? ''}:${userId ?? ''}`
   const activeKey = useRef(key)
   useLayoutEffect(() => { activeKey.current = key }, [key])
@@ -35,11 +32,10 @@ export default function DialogPage() {
   const valid = Boolean(user && userId && userId !== user.id)
   useRealtimeEvent<DirectMessage>('direct:message', message => {
     if (!user || !userId || !((message.senderId === user.id && message.recipientId === userId) || (message.senderId === userId && message.recipientId === user.id))) return
-    if (history.key !== key || history.loading || history.revision !== revision) { setRevision(value => value + 1); dialogs.reload(); return }
+    if (history.key !== key || history.loading || history.revision !== revision) { setRevision(value => value + 1); return }
     setHistory(previous => previous.key === key && !previous.loading ? { ...previous, messages: uniqueMessages([...previous.messages, message]) } : previous)
-    dialogs.reload()
   })
-  useRealtimeEvent('connect', () => { setRevision(value => value + 1); dialogs.reload() })
+  useRealtimeEvent('connect', () => { setRevision(value => value + 1) })
 
   useEffect(() => {
     if (!valid) return
@@ -78,6 +74,7 @@ export default function DialogPage() {
     setSendingKey(key); setOperationError({ key, message: '' })
     try {
       const result = await api<{ message: DirectMessage }>(endpoint, { method: 'POST', body: JSON.stringify({ content: message }) })
+      window.dispatchEvent(new Event('motoclub:conversations-changed'))
       if (activeKey.current === requestKey) {
         sent.current = key
         setHistory((previous) => previous.key === requestKey ? { ...previous, messages: uniqueMessages([...previous.messages, result.message]) } : previous)
@@ -108,7 +105,7 @@ export default function DialogPage() {
   if (!user) return <EmptyState title={t("Личный диалог")} description={t("Войдите, чтобы прочитать сообщения.")} action={<Link to="/login" className="button button-primary">{t("Войти")}</Link>}/>
   if (!valid) return <EmptyState title={t("Выберите собеседника")} description={t("Откройте диалог с другим участником сообщества.")} action={<Link to="/messages" className="button button-primary">{t("К сообщениям")}</Link>}/>
   return <div className="messages-feature mc-account-page mc-dialog-page"><header className="mc-chat-header"><Link className="button button-quiet" to="/messages">← <span className="sr-only">{t('К сообщениям')}</span></Link><h1>{current.userName || t('Сообщения')}</h1><Link className="button button-quiet" to={`/users/${userId}`}>{t('Профиль')}</Link></header>
-    <div className="mc-messenger mc-messenger-active"><aside className="panel mc-dialog-sidebar"><Link className="feature-back" to="/messages">{t("← Все сообщения")}</Link>{dialogs.loading ? <LoadingState/> : dialogs.error ? <ErrorState message={dialogs.error} onRetry={dialogs.reload}/> : dialogs.data?.dialogs.map(dialog => <Link key={dialog.user.id} className={`dialog-row ${dialog.user.id === userId ? 'mc-dialog-selected' : ''}`} aria-current={dialog.user.id === userId ? 'page' : undefined} to={`/messages/${dialog.user.id}`}><span className="avatar">{dialog.user.displayName.slice(0, 1).toUpperCase()}</span><span className="dialog-person"><strong>{dialog.user.displayName}</strong><span className="dialog-preview">{dialog.lastMessage.content}</span></span></Link>)}</aside>
+    <div className="mc-messenger mc-messenger-active">
     {current.loading ? <LoadingState/> : current.error ? <ErrorState message={current.error} onRetry={() => setRevision((value) => value + 1)}/> : <section className="panel conversation-panel">
       {current.nextCursor && <button className="button button-secondary older-messages" disabled={loadingOlder} onClick={() => void loadOlder()}>{loadingOlder ? t("Загружаем…") : t("Загрузить более ранние сообщения")}</button>}
       {!current.messages.length && <EmptyState title={t("Начните разговор")} description={t("Первое сообщение появится здесь после отправки.")}/>}

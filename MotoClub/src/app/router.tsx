@@ -23,6 +23,7 @@ const CommunityPage = lazy(() => import('../pages/CommunityPage'))
 const MarketPage = lazy(() => import('../pages/MarketPage'))
 const RoutesPage = lazy(() => import('../pages/RoutesPage'))
 const RoutePage = lazy(() => import('../pages/RoutePage'))
+const MessagingLayout = lazy(() => import('../features/messages/MessagingLayout'))
 const MessagesPage = lazy(() => import('../pages/MessagesPage'))
 const DialogPage = lazy(() => import('../pages/DialogPage'))
 const MapPage = lazy(() => import('../pages/MapPage'))
@@ -76,7 +77,6 @@ export const router = createBrowserRouter([
     { path: '/admin', element: wrap(AdminPage) },
     { path: '/groups/new', element: wrap(GroupEditorPage) },
     { path: '/groups/:groupId/settings', element: wrap(GroupSettingsPage) },
-    { path: '/groups/:groupId', element: wrap(GroupChatPage) },
     { path: '/users/:id', element: wrap(UserPage) },
     { path: '/profile/:id', element: wrap(UserPage) },
     { path: '/search', element: wrap(SearchPage) },
@@ -105,8 +105,11 @@ export const router = createBrowserRouter([
     { path: '/market', element: wrap(MarketPage) },
     { path: '/routes', element: <LegacyTravelRedirect/> },
     { path: '/routes/:id', element: <LegacyTravelRedirect/> },
-    { path: '/messages', element: wrap(MessagesPage) },
-    { path: '/messages/:userId', element: wrap(DialogPage) },
+    { element: wrap(MessagingLayout), children: [
+      { path: '/messages', element: wrap(MessagesPage) },
+      { path: '/messages/:userId', element: wrap(DialogPage) },
+      { path: '/groups/:groupId', element: wrap(GroupChatPage) },
+    ] },
     { path: '/map', element: <LegacyTravelRedirect/> },
     { path: '/notifications', element: <Navigate to="/?notifications=1" replace/> },
     { path: '/garage/:motorcycleId/maintenance', element: wrap(MaintenancePage) },

@@ -3,7 +3,7 @@ import { prisma } from '../db/client.js';
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { listingFilters, sellerSummary } from '../services/listing-favorites.service.js';
-import { mediaSelect, isProfileAvatar } from '../services/media.service.js';
+import { mediaSelect, lockMedia, isReservedMedia } from '../services/media.service.js';
 
 export const listingsCompleteRouter = Router();
 const include = { seller: { select: sellerSummary }, media: { select: mediaSelect, orderBy: [{ createdAt: 'asc' as const }, { id: 'asc' as const }] } };
@@ -23,7 +23,9 @@ async function attach(tx: Prisma.TransactionClient, ownerId: string, listingId: 
   if (value === undefined) return;
   if (!Array.isArray(value) || value.length > 8 || value.some(id => typeof id !== 'string')) throw new ListingError('Допустимо до восьми фотографий');
   const ids = [...new Set(value as string[])];
-  if ((await Promise.all(ids.map(isProfileAvatar))).some(Boolean)) throw new ListingError('Фото профиля нельзя прикрепить к другому объекту');
+  const attached = await tx.mediaAsset.findMany({ where: { listingId, ownerId }, select: { id: true } });
+  await lockMedia(tx, [...ids, ...attached.map(asset => asset.id)]);
+  if ((await Promise.all(ids.map(mediaId => isReservedMedia(tx, mediaId)))).some(Boolean)) throw new ListingError('Фото профиля нельзя прикрепить к другому объекту');
   const guard = { id: { in: ids }, ownerId, postId: null, motorcycleId: null, OR: [{ listingId: null }, { listingId }] };
   const assets = await tx.mediaAsset.findMany({ where: guard });
   if (assets.length !== ids.length || assets.some(asset => !asset.mimeType.startsWith('image/'))) throw new ListingError('Выберите свои загруженные фотографии');

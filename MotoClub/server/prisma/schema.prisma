@@ -150,6 +150,7 @@ model UserProfile {
   city        String   @default("")
   ridingStyle String   @default("")
   avatarUrl   String?
+  coverUrl    String?
   updatedAt   DateTime @updatedAt
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

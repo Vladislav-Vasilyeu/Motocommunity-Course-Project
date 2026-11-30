@@ -88,6 +88,7 @@ export default function GroupChatPage() {
     setBusy(key); setError({ key, text: '' })
     try {
       const result = await api<{ message: GroupMessage }>(`${endpoint}/messages`, { method: 'POST', body: JSON.stringify({ content: content.trim() }) })
+      window.dispatchEvent(new Event('motoclub:conversations-changed'))
       if (active.current !== requestKey) return
       sent.current = key
       setState(previous => previous.key === key && previous.data ? { ...previous, data: { ...previous.data, messages: unique([...previous.data.messages, result.message]) } } : previous)

@@ -1,4 +1,5 @@
 import { prisma } from '../db/client.js';
+import { lockMedia } from './media.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { createNotification, publishNotifications } from './notifications.service.js';
 export class CommunityError extends Error { constructor(public status:number, public code:string, message:string) { super(message); } }
@@ -61,6 +62,7 @@ export function eventInput(body:Record<string,unknown>) { const title=typeof bod
 // Validate and reserve the avatar within the same transaction as club text changes.
 export async function saveClub(userId:string, body:Record<string,unknown>, id?:string) {
  return prisma.$transaction(async db=>{
+  if(typeof body.avatarMediaId==='string')await lockMedia(db,[body.avatarMediaId]);
   if(id){await db.$queryRaw`SELECT id FROM "Community" WHERE id = ${id} FOR UPDATE`;const a=await access(db,id,userId);if(!a.canEdit)throw new CommunityError(403,'FORBIDDEN','Недостаточно прав в клубе');}
   const fields=clubInput(body);let avatarUrl:string|null|undefined;
   if(body.avatarMediaId!==undefined){
@@ -68,11 +70,10 @@ export async function saveClub(userId:string, body:Record<string,unknown>, id?:s
    else {
     if(typeof body.avatarMediaId!=='string'||!body.avatarMediaId)throw new CommunityError(400,'INVALID_MEDIA','Выберите фото клуба');
     const mediaId=body.avatarMediaId;
-    await db.$queryRaw`SELECT id FROM "MediaAsset" WHERE id = ${mediaId} FOR UPDATE`;
     const media=await db.mediaAsset.findUnique({where:{id:mediaId}});
     const url=`/api/media/${mediaId}`;
     const existing=await db.community.findFirst({where:{avatarUrl:url},select:{id:true}});
-    if(!media||media.ownerId!==userId||!media.mimeType.startsWith('image/')||media.postId||media.motorcycleId||media.listingId||await db.userProfile.findFirst({where:{avatarUrl:url},select:{userId:true}})||existing&&existing.id!==id)throw new CommunityError(400,'INVALID_MEDIA','Выберите собственное фото, не прикреплённое к другому объекту');
+    if(!media||media.ownerId!==userId||!media.mimeType.startsWith('image/')||media.postId||media.motorcycleId||media.listingId||await db.userProfile.findFirst({where:{OR:[{avatarUrl:url},{coverUrl:url}]},select:{userId:true}})||existing&&existing.id!==id)throw new CommunityError(400,'INVALID_MEDIA','Выберите собственное фото, не прикреплённое к другому объекту');
     avatarUrl=url;
    }
   }

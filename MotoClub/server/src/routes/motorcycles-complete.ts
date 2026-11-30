@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { prisma } from '../db/client.js';
 import { requireAuth } from '../middleware/auth.js';
-import { isProfileAvatar } from '../services/media.service.js';
+import { lockMedia, isReservedMedia } from '../services/media.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
 export const motorcyclesCompleteRouter = Router();
@@ -20,7 +20,9 @@ async function attach(tx: Prisma.TransactionClient, ownerId: string, motorcycleI
   if (value === undefined) return;
   if (!Array.isArray(value) || value.length > 8 || value.some(v => typeof v !== 'string')) throw new BikeError('Допустимо до восьми фотографий');
   const ids = [...new Set(value as string[])];
-  if ((await Promise.all(ids.map(isProfileAvatar))).some(Boolean)) throw new BikeError('Фото профиля нельзя прикрепить к другому объекту');
+  const attached = await tx.mediaAsset.findMany({ where: { motorcycleId, ownerId }, select: { id: true } });
+  await lockMedia(tx, [...ids, ...attached.map(asset => asset.id)]);
+  if ((await Promise.all(ids.map(mediaId => isReservedMedia(tx, mediaId)))).some(Boolean)) throw new BikeError('Фото профиля нельзя прикрепить к другому объекту');
   const guard = { id: { in: ids }, ownerId, postId: null, listingId: null, OR: [{ motorcycleId: null }, { motorcycleId }] };
   const assets = await tx.mediaAsset.findMany({ where: guard });
   if (assets.length !== ids.length || assets.some(asset => !asset.mimeType.startsWith('image/'))) throw new BikeError('Выберите свои загруженные фотографии');

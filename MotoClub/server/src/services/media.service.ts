@@ -3,6 +3,7 @@ import { mkdir, writeFile, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { fileTypeFromBuffer } from 'file-type';
 import { prisma } from '../db/client.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { canViewResource, visiblePostsWhere } from './privacy.service.js';
 
 export class ContentError extends Error {
@@ -11,9 +12,18 @@ export class ContentError extends Error {
 export const mediaDirectory = path.resolve(process.env.MEDIA_DIRECTORY ?? 'storage/media');
 const allowed = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm', 'video/quicktime']);
 export const mediaSelect = { id: true, mimeType: true, originalName: true, size: true } as const;
-export async function isProfileAvatar(mediaId: string): Promise<boolean> {
-  return Boolean(await prisma.userProfile.findFirst({ where: { avatarUrl: `/api/media/${mediaId}` }, select: { userId: true } }) || await prisma.community.findFirst({where:{avatarUrl:`/api/media/${mediaId}`},select:{id:true}}));
+// Every binding and deletion takes these locks before inspecting reservations.
+export async function lockMedia(tx: Prisma.TransactionClient, ids: string[]) {
+  const ordered = [...new Set(ids)].sort();
+  if (!ordered.length) return;
+  await tx.$queryRaw(Prisma.sql`SELECT id FROM "MediaAsset" WHERE id IN (${Prisma.join(ordered)}) ORDER BY id FOR UPDATE`);
 }
+export async function isReservedMedia(tx: Prisma.TransactionClient, mediaId: string): Promise<boolean> {
+  const url = `/api/media/${mediaId}`;
+  return Boolean(await tx.userProfile.findFirst({ where: { OR: [{ avatarUrl: url }, { coverUrl: url }] }, select: { userId: true } })
+    || await tx.community.findFirst({ where: { avatarUrl: url }, select: { id: true } }));
+}
+export const isProfileAvatar = (mediaId: string) => isReservedMedia(prisma, mediaId);
 export async function activeUser(id: string) {
   const user = await prisma.user.findUnique({ where: { id }, select: { id: true, isBlocked: true } });
   if (!user || user.isBlocked) throw new ContentError(403, 'FORBIDDEN', 'Аккаунт недоступен');
@@ -46,8 +56,8 @@ export async function readableMedia(id: string, viewerId?: string) {
   if (media.owner.isBlocked && viewerId !== media.ownerId) throw new ContentError(404, 'NOT_FOUND', 'Файл не найден');
   let visible = media.ownerId === viewerId;
   if (!visible && media.mimeType.startsWith('image/')) {
-    const owner = await prisma.user.findUnique({ where: { id: media.ownerId }, select: { profileVisibility: true, profile: { select: { avatarUrl: true } } } });
-    if (owner?.profile?.avatarUrl === `/api/media/${media.id}`) visible = await canViewResource(media.ownerId, viewerId, owner.profileVisibility);
+    const owner = await prisma.user.findUnique({ where: { id: media.ownerId }, select: { profileVisibility: true, profile: { select: { avatarUrl: true, coverUrl: true } } } });
+    if (owner?.profile && [owner.profile.avatarUrl, owner.profile.coverUrl].includes(`/api/media/${media.id}`)) visible = await canViewResource(media.ownerId, viewerId, owner.profileVisibility);
   }
   if (!visible && media.mimeType.startsWith('image/') && await prisma.community.findFirst({where:{avatarUrl:`/api/media/${media.id}`},select:{id:true}})) visible = true;
   if (!visible && media.post) visible = Boolean(await prisma.post.findFirst({ where: { AND: [{ id: media.post.id }, await visiblePostsWhere(viewerId)] }, select: { id: true } }));
@@ -64,8 +74,9 @@ export async function attachMedia(ownerId: string, id: string, target: { motorcy
     : await prisma.listing.findFirst({ where: { id: target.listingId, sellerId: ownerId } });
   if (!entity) throw new ContentError(404, 'NOT_FOUND', 'Объект не найден');
   return prisma.$transaction(async tx => {
+    await lockMedia(tx, [id]);
     const media = await tx.mediaAsset.findUnique({ where: { id } });
-    if (await tx.userProfile.findFirst({ where: { avatarUrl: `/api/media/${id}` }, select: { userId: true } }) || await tx.community.findFirst({where:{avatarUrl:`/api/media/${id}`},select:{id:true}})) throw new ContentError(400, 'INVALID_MEDIA', 'Фото профиля нельзя прикрепить к другому объекту');
+    if (await isReservedMedia(tx, id)) throw new ContentError(400, 'INVALID_MEDIA', 'Фото профиля нельзя прикрепить к другому объекту');
     if (!media || media.ownerId !== ownerId || media.postId || (media.motorcycleId && media.motorcycleId !== target.motorcycleId) || (media.listingId && media.listingId !== target.listingId)) throw new ContentError(403, 'FORBIDDEN', 'Файл уже прикреплён или принадлежит другому пользователю');
     const count = await tx.mediaAsset.count({ where: target.motorcycleId ? { motorcycleId: target.motorcycleId } : { listingId: target.listingId } });
     if (count >= 8 && !media.motorcycleId && !media.listingId) throw new ContentError(400, 'INVALID_MEDIA', 'Не более 8 файлов');
@@ -76,12 +87,15 @@ export async function attachMedia(ownerId: string, id: string, target: { motorcy
 }
 export async function deleteMedia(ownerId: string, id: string) {
   await activeUser(ownerId);
-  const media = await prisma.mediaAsset.findFirst({ where: { id, ownerId } });
-  if (!media) throw new ContentError(404, 'NOT_FOUND', 'Файл не найден');
-  await prisma.$transaction(async tx => {
+  const media = await prisma.$transaction(async tx => {
+    await lockMedia(tx, [id]);
+    const media = await tx.mediaAsset.findFirst({ where: { id, ownerId } });
+    if (!media) throw new ContentError(404, 'NOT_FOUND', 'Файл не найден');
     await tx.userProfile.updateMany({ where: { userId: ownerId, avatarUrl: `/api/media/${id}` }, data: { avatarUrl: null } });
-    await tx.community.updateMany({where:{avatarUrl:`/api/media/${id}`},data:{avatarUrl:null}});
+    await tx.userProfile.updateMany({ where: { userId: ownerId, coverUrl: `/api/media/${id}` }, data: { coverUrl: null } });
+    await tx.community.updateMany({ where: { avatarUrl: `/api/media/${id}` }, data: { avatarUrl: null } });
     await tx.mediaAsset.deleteMany({ where: { id, ownerId } });
+    return media;
   });
   await unlink(path.join(mediaDirectory, media.storageName)).catch(() => {});
 }
