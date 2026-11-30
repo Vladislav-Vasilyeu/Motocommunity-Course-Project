@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { prisma } from '../db/client.js';
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
 import { canViewResource, friendIds, visiblePostsWhere } from '../services/privacy.service.js';
-import { hashPassword, verifyPassword } from '../lib/auth.js';
+import { createSessionToken, hashPassword, sessionCookieOptions, verifyPassword } from '../lib/auth.js';
 import { Prisma } from '../generated/prisma/client.js';
 
 export const accountCompleteRouter = Router();
@@ -29,7 +29,15 @@ accountCompleteRouter.post('/api/profile/password', requireAuth, async (req, res
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
   if (password.length < 10 || password.length > 128) { fail(res, 400, 'INVALID_PASSWORD', 'Пароль должен содержать от 10 до 128 символов'); return; }
   if (user.passwordHash && !await verifyPassword(String(req.body?.currentPassword ?? ''), user.passwordHash)) { fail(res, 400, 'INVALID_CREDENTIALS', 'Неверный email или пароль'); return; }
-  await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(password) } });
+  const passwordHash = await hashPassword(password);
+  const updated = await prisma.$transaction(async tx => {
+    const changed = await tx.user.updateMany({ where: { id: user.id, sessionVersion: user.sessionVersion, isBlocked: false }, data: { passwordHash, sessionVersion: { increment: 1 } } });
+    if (changed.count !== 1) return false;
+    await tx.passwordResetToken.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: new Date() } });
+    return true;
+  });
+  if (!updated) { fail(res, 401, 'UNAUTHORIZED', 'Войдите в аккаунт'); return; }
+  res.cookie('motoclub_session', createSessionToken(user.id, user.role, user.sessionVersion + 1), sessionCookieOptions());
   res.status(204).end();
 });
 accountCompleteRouter.patch('/api/profile/email', requireAuth, async (req, res) => {
@@ -37,7 +45,15 @@ accountCompleteRouter.patch('/api/profile/email', requireAuth, async (req, res) 
   if (!user.passwordHash || !await verifyPassword(String(req.body?.password ?? ''), user.passwordHash)) { fail(res, 400, 'INVALID_CREDENTIALS', 'Сначала подтвердите текущий пароль'); return; }
   const email = text(req.body?.email).toLowerCase();
   if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 254) { fail(res, 400, 'INVALID_EMAIL', 'Укажите корректный адрес электронной почты'); return; }
-  try { res.json({ user: await prisma.user.update({ where: { id: user.id }, data: { email }, select: { id: true, email: true, displayName: true, role: true, profile: true } }) }); }
+  try { const updated = await prisma.$transaction(async tx => {
+    const changed = await tx.user.updateMany({ where: { id: user.id, sessionVersion: user.sessionVersion, isBlocked: false }, data: { email } });
+    if (changed.count !== 1) return null;
+    await tx.passwordResetToken.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: new Date() } });
+    return tx.user.findUniqueOrThrow({ where: { id: user.id }, select: { id: true, email: true, displayName: true, role: true, profile: true } });
+  });
+    if (!updated) { fail(res, 401, 'UNAUTHORIZED', 'Войдите в аккаунт'); return; }
+    res.json({ user: updated });
+  }
   catch (error) { if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') { fail(res, 409, 'EMAIL_IN_USE', 'Этот адрес уже зарегистрирован'); return; } throw error; }
 });
 
@@ -111,14 +127,15 @@ accountCompleteRouter.delete('/api/users/:id/follow', requireAuth, async (req, r
 
 accountCompleteRouter.get('/api/search', optionalAuth, async (req, res) => {
   const q = text(req.query.q).slice(0, 120);
-  if (q.length < 2) { res.json({ users: [], posts: [], communities: [], listings: [] }); return; }
+  if (q.length < 2) { res.json({ users: [], posts: [], communities: [], listings: [], routes: [] }); return; }
   const match = { contains: q, mode: 'insensitive' as const };
   const ids = req.userId ? await friendIds(req.userId) : [];
-  const [users, posts, communities, listings] = await Promise.all([
+  const [users, posts, communities, listings, routes] = await Promise.all([
     prisma.user.findMany({ where: { isBlocked: false, AND: [{ OR: [{ profileVisibility: 'PUBLIC' }, ...(req.userId ? [{ id: req.userId }, { profileVisibility: 'FRIENDS' as const, id: { in: ids } }] : [])] }, { OR: [{ displayName: match }, { profile: { is: { city: match } } }] }] }, select: { id: true, displayName: true, profile: true }, take: 30 }),
     prisma.post.findMany({ where: { AND: [await visiblePostsWhere(req.userId), { content: match }] }, select: { id: true, content: true, author: { select: { id: true, displayName: true } } }, take: 30, orderBy: { createdAt: 'desc' } }),
     prisma.community.findMany({ where: { OR: [{ name: match }, { description: match }, { city: match }] }, take: 30 }),
     prisma.listing.findMany({ where: { status: 'ACTIVE', seller: { isBlocked: false }, OR: [{ title: match }, { description: match }] }, take: 30, orderBy: { createdAt: 'desc' } }),
+    prisma.route.findMany({ where: { author: { isBlocked: false }, OR: [{ title: match }, { description: match }] }, select: { id: true, title: true, description: true, author: { select: { id: true, displayName: true } } }, take: 30, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] }),
   ]);
-  res.json({ users, posts, communities, listings });
+  res.json({ users: users.map(user => ({ ...user, isFriend: ids.includes(user.id) })), posts, communities, listings, routes });
 });

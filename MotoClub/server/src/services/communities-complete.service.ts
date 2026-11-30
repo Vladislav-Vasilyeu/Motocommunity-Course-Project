@@ -57,3 +57,26 @@ export function clubInput(body: Record<string, unknown>) {
   return {name:read('name',80,true),city:read('city',100),description:read('description',1000),rules:read('rules',10000)};
 }
 export function eventInput(body:Record<string,unknown>) { const title=typeof body.title==='string'?body.title.trim():''; const location=typeof body.location==='string'?body.location.trim():''; const description=typeof body.description==='string'?body.description.trim():''; const startsAt=new Date(String(body.startsAt)); const status=body.status??'PLANNED'; if(title.length<3||title.length>120||!location||location.length>300||description.length>5000||!Number.isFinite(startsAt.getTime())||!['PLANNED','COMPLETED','CANCELLED'].includes(String(status))) throw new CommunityError(400,'INVALID_EVENT','Проверьте название, место, дату и статус события'); return {title,location,description,startsAt,status:status as 'PLANNED'|'COMPLETED'|'CANCELLED'}; }
+
+// Validate and reserve the avatar within the same transaction as club text changes.
+export async function saveClub(userId:string, body:Record<string,unknown>, id?:string) {
+ return prisma.$transaction(async db=>{
+  if(id){await db.$queryRaw`SELECT id FROM "Community" WHERE id = ${id} FOR UPDATE`;const a=await access(db,id,userId);if(!a.canEdit)throw new CommunityError(403,'FORBIDDEN','Недостаточно прав в клубе');}
+  const fields=clubInput(body);let avatarUrl:string|null|undefined;
+  if(body.avatarMediaId!==undefined){
+   if(body.avatarMediaId===null)avatarUrl=null;
+   else {
+    if(typeof body.avatarMediaId!=='string'||!body.avatarMediaId)throw new CommunityError(400,'INVALID_MEDIA','Выберите фото клуба');
+    const mediaId=body.avatarMediaId;
+    await db.$queryRaw`SELECT id FROM "MediaAsset" WHERE id = ${mediaId} FOR UPDATE`;
+    const media=await db.mediaAsset.findUnique({where:{id:mediaId}});
+    const url=`/api/media/${mediaId}`;
+    const existing=await db.community.findFirst({where:{avatarUrl:url},select:{id:true}});
+    if(!media||media.ownerId!==userId||!media.mimeType.startsWith('image/')||media.postId||media.motorcycleId||media.listingId||await db.userProfile.findFirst({where:{avatarUrl:url},select:{userId:true}})||existing&&existing.id!==id)throw new CommunityError(400,'INVALID_MEDIA','Выберите собственное фото, не прикреплённое к другому объекту');
+    avatarUrl=url;
+   }
+  }
+  const data={...fields,...(avatarUrl!==undefined?{avatarUrl}:{})};
+  return id?db.community.update({where:{id},data}):db.community.create({data:{...data,ownerId:userId,members:{create:{userId,role:'OWNER',status:'ACTIVE'}}}});
+ });
+}

@@ -1,4 +1,6 @@
-import { t, useLocale } from '../shared/i18n'
+import {entityText as t} from './entity-copy'
+import {useAuth} from '../features/auth/AuthProvider'
+import { useLocale } from '../shared/i18n'
 import { useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import GoogleMap from '../features/map/GoogleMap'
@@ -24,6 +26,7 @@ type Waypoint = {
 
 export default function MapPage() {
   const { locale } = useLocale()
+  const {user}=useAuth()
   const [params] = useSearchParams()
   const routeId = params.get('route')
   const tripId = params.get('trip')
@@ -76,7 +79,7 @@ export default function MapPage() {
 
   return <div className="route-feature">
     <PageTitle eyebrow={t("Карта сообщества")} title={t("Карта и места")} description={t("Маршруты, точки поездок и полезные остановки.")}
-      action={<Link className="button button-secondary" to="/routes">{t("Каталог маршрутов")}</Link>}/>
+      action={<div className="form-buttons">{user&&<Link className="button button-primary" to="/travel/places/new">{t("Добавить место")}</Link>}<Link className="button button-secondary" to="/routes">{t("Каталог маршрутов")}</Link></div>}/>
     {places.error && <ErrorState message={places.error} onRetry={places.reload}/>}
     {trips.error && <ErrorState message={trips.error} onRetry={trips.reload}/>}
     {route.error && <ErrorState message={route.error} onRetry={route.reload}/>}
@@ -128,7 +131,7 @@ export default function MapPage() {
             const isSelected = mapAvailable && selectedPlace === place.id
             return <li key={place.id} className={`map-place-card ${isSelected ? 'is-selected' : ''}`}>
               <div>
-                <h3>{place.name}</h3>
+                <h3>{place.name}</h3>{user&&(user.id===(place as Place&{creatorId?:string}).creatorId||user.role==='ADMIN')&&<Link className="button button-quiet" to={`/travel/places/${place.id}/edit`}>{t("Редактировать")}</Link>}
                 <span className="feature-muted">{t(place.category)} · {place.city}</span>
                 {place.description && <p>{place.description}</p>}
                 <small className="feature-muted">{location ? `${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}` : t("Координаты недоступны")}</small>

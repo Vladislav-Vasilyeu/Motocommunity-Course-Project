@@ -6,9 +6,10 @@ type CommentActionsProps = {
   onEdit?: () => void
   onDelete: () => void
   disabled: boolean
+  label?: string
 }
 
-export default function CommentActions({ onEdit, onDelete, disabled }: CommentActionsProps) {
+export default function CommentActions({ onEdit, onDelete, disabled, label = p('Действия с комментарием') }: CommentActionsProps) {
   const [open, setOpen] = useState(false)
   const [position, setPosition] = useState({ top: 0, left: 0 })
   const trigger = useRef<HTMLButtonElement>(null)
@@ -85,11 +86,11 @@ export default function CommentActions({ onEdit, onDelete, disabled }: CommentAc
 
   return <div className={`mc-comment-actions${open ? ' is-open' : ''}`}>
     <button ref={trigger} type="button" className="mc-comment-actions-trigger"
-      aria-label={p('Действия с комментарием')} title={p('Действия с комментарием')}
+      aria-label={label} title={label}
       aria-expanded={open} aria-controls={panelId} disabled={disabled}
       onClick={() => setOpen(value => !value)}><span aria-hidden="true">⋯</span></button>
     {open && createPortal(<div ref={panel} id={panelId} className="mc-comment-actions-panel"
-      style={position} role="group" aria-label={p('Действия с комментарием')}>
+      style={position} role="group" aria-label={label}>
       {onEdit && <button type="button" onClick={() => choose(onEdit)}>{p('Редактировать')}</button>}
       <button type="button" className="mc-comment-delete" onClick={() => choose(onDelete)}>{p('Удалить')}</button>
     </div>, document.body)}

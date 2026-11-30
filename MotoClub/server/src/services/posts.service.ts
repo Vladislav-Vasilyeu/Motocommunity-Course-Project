@@ -4,7 +4,7 @@ import { visiblePostsWhere } from './privacy.service.js';
 import { activeUser, ContentError, mediaSelect, isProfileAvatar } from './media.service.js';
 
 const authorSelect = { id: true, displayName: true, profile: { select: { city: true, avatarUrl: true } } } as const;
-const includePost = (viewerId?: string) => ({ author: { select: authorSelect }, community: { select: { id: true, name: true } }, media: { select: mediaSelect }, _count: { select: { comments: true, reactions: true } }, reactions: { where: { userId: viewerId ?? '' }, select: { kind: true } }, savedBy: { where: { userId: viewerId ?? '' }, select: { userId: true } } } as const);
+const includePost = (viewerId?: string) => ({ author: { select: authorSelect }, community: { select: { id: true, name: true } }, media: { select: mediaSelect }, _count: { select: { comments: { where: { deletedAt: null } }, reactions: true } }, reactions: { where: { userId: viewerId ?? '' }, select: { kind: true } }, savedBy: { where: { userId: viewerId ?? '' }, select: { userId: true } } } as const);
 type PostReactionKind = 'LIKE' | 'DISLIKE';
 type ReactionCounts = { likes: number; dislikes: number };
 type PostWithRelations = Prisma.PostGetPayload<{ include: ReturnType<typeof includePost> }>;
@@ -144,14 +144,44 @@ export async function listComments(id: string, viewerId: string | undefined, pag
   const rows = await prisma.postComment.findMany({ where: { postId: id }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], skip: (page - 1) * 30, take: 31, include: { author: { select: authorSelect } } });
   return { comments: rows.slice(0, 30), hasMore: rows.length > 30 };
 }
-export async function changeComment(userId: string, postId: string, content: unknown, commentId?: string, remove = false) {
+export async function changeComment(userId: string, postId: string, content: unknown, commentId?: string, remove = false, parentId?: unknown) {
   await activeUser(userId);
   const post = await getPost(postId, userId);
-  const existing = commentId ? await prisma.postComment.findFirst({ where: { id: commentId, postId } }) : null;
-  if (commentId && (!existing || (existing.authorId !== userId && !(remove && await canModeratePost(userId, post))))) throw new ContentError(403, 'FORBIDDEN', 'Недостаточно прав');
-  if (remove && existing) { await prisma.postComment.delete({ where: { id: existing.id } }); return null; }
+  if (!remove && post.communityId) await communityPosting(userId, post.communityId);
+  if (parentId !== undefined && parentId !== null && (typeof parentId !== 'string' || !parentId)) throw new ContentError(400, 'INVALID_COMMENT', 'Некорректный родительский комментарий');
   const text = typeof content === 'string' ? content.trim() : '';
-  if (!text || text.length > 2000) throw new ContentError(400, 'INVALID_COMMENT', 'Комментарий от 1 до 2000 символов');
-  if (post.communityId) await communityPosting(userId, post.communityId);
-  return existing ? prisma.postComment.update({ where: { id: existing.id }, data: { content: text }, include: { author: { select: authorSelect } } }) : prisma.postComment.create({ data: { postId, authorId: userId, content: text }, include: { author: { select: authorSelect } } });
+  if (!remove && (!text || text.length > 2000)) throw new ContentError(400, 'INVALID_COMMENT', 'Комментарий от 1 до 2000 символов');
+  const canRemove = remove && await canModeratePost(userId, post);
+  for (let attempt = 0; ; attempt++) {
+    try { return await prisma.$transaction(async tx => {
+    const existing = commentId ? await tx.postComment.findFirst({ where: { id: commentId, postId } }) : null;
+    if (commentId && (!existing || existing.deletedAt || (existing.authorId !== userId && !canRemove))) throw new ContentError(403, 'FORBIDDEN', 'Недостаточно прав');
+    if (remove && existing) {
+      const replies = await tx.postComment.count({ where: { parentId: existing.id } });
+      if (replies) await tx.postComment.update({ where: { id: existing.id }, data: { content: '', deletedAt: new Date() } });
+      else await tx.postComment.delete({ where: { id: existing.id } });
+      return null;
+    }
+    if (!existing && typeof parentId === 'string') {
+      let ancestorId: string | null = parentId;
+      let depth = 0;
+      while (ancestorId) {
+        const ancestor: { parentId: string | null; deletedAt: Date | null } | null = await tx.postComment.findFirst({ where: { id: ancestorId, postId }, select: { parentId: true, deletedAt: true } });
+        if (!ancestor || (depth === 0 && ancestor.deletedAt)) throw new ContentError(400, 'INVALID_COMMENT', 'Комментарий для ответа недоступен');
+        if (++depth > 10) throw new ContentError(400, 'INVALID_COMMENT', 'Достигнута максимальная глубина ответов');
+        ancestorId = ancestor.parentId;
+      }
+    }
+    return existing
+      ? tx.postComment.update({ where: { id: existing.id }, data: { content: text }, include: { author: { select: authorSelect } } })
+      : tx.postComment.create({ data: { postId, authorId: userId, content: text, parentId: typeof parentId === 'string' ? parentId : null }, include: { author: { select: authorSelect } } });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
+        if (attempt < 2) continue;
+        throw new ContentError(409, 'COMMENT_CONFLICT', 'Комментарии изменились. Повторите действие');
+      }
+      throw error;
+    }
+  }
 }

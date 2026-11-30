@@ -1,7 +1,11 @@
-import { useState } from 'react'
-import { Link } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { useLocale } from '../shared/i18n'
-import { useDebouncedValue, usePageResource } from './usePageResource'
+import { useAuth } from '../features/auth/AuthProvider'
+import { usePageResource } from './usePageResource'
 import { ErrorState, LoadingState, PageTitle } from '../shared/ui'
-type Result={users:{id:string;displayName:string}[];posts:{id:string;content:string;author:{displayName:string}}[];communities:{id:string;name:string;description:string}[];listings:{id:string;title:string}[]}
-export default function SearchPage(){const{t}=useLocale();const[query,setQuery]=useState('');const q=useDebouncedValue(query.trim());const data=usePageResource<Result>(q.length>=2?`/api/search?q=${encodeURIComponent(q)}`:null);return <><PageTitle eyebrow="Moto Club" title={t('Поиск')} description={t('Пользователи, публикации, клубы и объявления')}/><label className="panel search-field"><span>{t('Поиск')}</span><input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder={t('Введите минимум два символа')}/></label>{data.loading&&<LoadingState/>}{data.error&&<ErrorState message={data.error} onRetry={data.reload}/>}{data.data&&<>{(['users','posts','communities','listings']as const).map((kind)=><section className="list-section" key={kind}><h2>{t({users:'Пользователи',posts:'Публикации',communities:'Клубы',listings:'Объявления'}[kind])}</h2>{data.data![kind].length===0?<p className="muted">{t('Ничего не найдено')}</p>:<div className="post-list">{data.data![kind].map((item:any)=><article className="panel post-card" key={item.id}><Link to={kind==='users'?`/users/${item.id}`:kind==='posts'?`/posts/${item.id}`:kind==='communities'?`/communities/${item.id}`:`/market?q=${encodeURIComponent(item.title)}`}><strong>{item.displayName||item.name||item.title||item.author?.displayName}</strong><p>{item.content||item.description}</p></Link></article>)}</div>}</section>)}</>}</>}
+import { SearchGroups, type SearchResults } from '../features/search/HeaderSearch'
+export default function SearchPage(){
+ const {locale,t}=useLocale();const {user}=useAuth();const [params]=useSearchParams();const q=params.get('q')?.trim()??''
+ const data=usePageResource<SearchResults>(q.length>=2?`/api/search?q=${encodeURIComponent(q)}`:null,user?.id)
+ return <><PageTitle eyebrow="Moto Club" title={t('Поиск')} description={q?`${locale==='en'?'Results for':'Результаты по запросу'} «${q}»`:(locale==='en'?'Use the search field in the header':'Введите запрос в поисковую строку в шапке сайта')}/>{data.loading&&<LoadingState/>}{data.error&&<ErrorState message={data.error} onRetry={data.reload}/>} {data.data&&<div className="panel" style={{padding:20}}><SearchGroups data={data.data}/></div>}</>
+}

@@ -9,6 +9,7 @@ import { API_URL, api, getErrorMessage } from '../shared/api'
 import { formObject } from '../shared/types'
 import { PageTitle } from '../shared/ui'
 import './AuthPage.css'
+import PasswordInput from '../shared/PasswordInput'
 
 function getGoogleError(code: string | null) {
   switch (code) {
@@ -88,9 +89,10 @@ export default function AuthPage() {
         )}
         <label>Email<input name="email" type="email" autoComplete="email" required /></label>
         <label>
-          {' '}{t("Пароль")}{' '}<input name="password" type="password" minLength={10} maxLength={128}
+          {' '}{t("Пароль")}{' '}<PasswordInput name="password" minLength={10} maxLength={128}
             autoComplete={isRegister ? 'new-password' : 'current-password'} required />
         </label>
+        {!isRegister && <Link to="/forgot-password">{t('Забыли пароль?')}</Link>}
         {error && <p className="form-error" role="alert">{t(error)}</p>}
         <button className="button button-primary" disabled={busy}>
           {busy ? t("Подождите…") : isRegister ? t("Создать аккаунт") : t("Войти")}

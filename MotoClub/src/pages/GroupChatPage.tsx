@@ -3,12 +3,11 @@ import './reference-account.css'
 import './routes-messages.css'
 import './group-chat.css'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { useAuth } from '../features/auth/AuthProvider'
 import { api, getErrorMessage } from '../shared/api'
 import { t, useLocale, getIntlLocale } from '../shared/i18n'
-import { EmptyState, ErrorState, LoadingState, PageTitle } from '../shared/ui'
-import { useDebouncedValue, usePageResource } from './usePageResource'
+import { EmptyState, ErrorState, LoadingState } from '../shared/ui'
 import { useRealtimeEvent } from '../features/realtime/useRealtimeEvent'
 import { chatText as c } from '../features/realtime/copy'
 import type { GroupHistory, GroupMessage } from '../features/realtime/types'
@@ -20,7 +19,6 @@ export default function GroupChatPage() {
   useLocale()
   const { groupId } = useParams()
   const { user, loading: authLoading } = useAuth()
-  const navigate = useNavigate()
   const key = `${user?.id ?? ''}:${groupId ?? ''}`
   const active = useRef(key)
   useLayoutEffect(() => { active.current = key }, [key])
@@ -30,19 +28,13 @@ export default function GroupChatPage() {
   const [draft, setDraft] = useState({ key: '', text: '' })
   const [busy, setBusy] = useState('')
   const [error, setError] = useState({ key: '', text: '' })
-  const [query, setQuery] = useState('')
-  const [name, setName] = useState({ key: '', value: '' })
   const log = useRef<HTMLOListElement>(null)
   const scrollJournal = useRef({ key: '', top: 0, height: 0, nearBottom: true, lastId: '' })
   const prepend = useRef<{ key: string; top: number; height: number } | null>(null)
   const sent = useRef('')
-  const search = useDebouncedValue(query.trim())
-  const people = usePageResource<{ users: { id: string; displayName: string }[] }>(user && search.length >= 2 ? `/api/users?search=${encodeURIComponent(search)}` : null, user?.id)
   const current = state.key === key ? state : undefined
   const data = current?.data
-  const owner = data?.group.ownerId === user?.id
   const content = draft.key === key ? draft.text : ''
-  const groupName = name.key === key ? name.value : data?.group.name ?? ''
   const pending = busy === key
   const reload = () => setRevision(value => value + 1)
   useLayoutEffect(() => {
@@ -89,18 +81,6 @@ export default function GroupChatPage() {
   })
   useRealtimeEvent('connect', () => { setState({ key: '', error: '', unavailable: false }); reload() })
 
-  async function operation(path: string, method: string, body?: object, leave = false) {
-    if (pending) return
-    const requestKey = key
-    setBusy(requestKey); setError({ key, text: '' })
-    try {
-      await api(`${endpoint}${path}`, { method, ...(body ? { body: JSON.stringify(body) } : {}) })
-      if (active.current !== requestKey) return
-      if (leave) navigate('/messages')
-      else { setQuery(''); reload() }
-    } catch (cause) { if (active.current === requestKey) setError({ key, text: getErrorMessage(cause) }) }
-    finally { setBusy(value => value === requestKey ? '' : value) }
-  }
   async function send(event: FormEvent) {
     event.preventDefault()
     if (!content.trim() || pending) return
@@ -132,9 +112,8 @@ export default function GroupChatPage() {
   if (authLoading) return <LoadingState/>
   if (!user) return <EmptyState title={c('Групповой чат')} description={t('Войдите, чтобы прочитать сообщения.')} action={<Link className="button button-primary" to="/login">{t('Войти')}</Link>}/>
   if (current?.unavailable) return <EmptyState title={c('Группа недоступна')} description={c('Вы больше не участник этой группы.')} action={<Link to="/messages" className="button button-primary">{t('К сообщениям')}</Link>}/>
-  return <div className="messages-feature mc-account-page">
-    <Link className="feature-back" to="/messages">{t('← Все сообщения')}</Link>
-    <PageTitle eyebrow={c('Групповой чат')} title={data?.group.name ?? c('Группа')} description={c('Разговор с участниками группы.')} action={<button className="button button-secondary" onClick={reload} disabled={pending}>{t('Обновить')}</button>}/>
+  return <div className="messages-feature mc-account-page mc-group-chat-page">
+    <header className="mc-chat-header"><Link className="button button-quiet" to="/messages">← <span className="sr-only">{t('К сообщениям')}</span></Link><h1>{data?.group.name ?? c('Группа')}</h1>{data && <Link className="button button-quiet" to={`/groups/${groupId}/settings`}>{c('Участники')} · {data.group.members.length}</Link>}</header>
     {current?.error ? <ErrorState message={current.error} onRetry={reload}/> : !data ? <LoadingState/> : <div className="group-chat-grid">
       <section className="panel conversation-panel">
         {data.nextCursor && <button className="button button-secondary" onClick={() => void older()} disabled={pending}>{t('Загрузить более ранние сообщения')}</button>}
@@ -145,15 +124,9 @@ export default function GroupChatPage() {
             nearBottom: element.scrollHeight - element.clientHeight - element.scrollTop <= 80 }
         }} aria-label={t('История сообщений')} aria-live="polite" aria-relevant="additions">{data.messages.map(message => <li key={message.id} className={`message-bubble ${message.senderId === user.id ? 'message-own' : ''}`}><strong>{message.senderId === user.id ? t('Вы') : message.sender.displayName}</strong><p>{message.content}</p><time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString(getIntlLocale(), { dateStyle: 'short', timeStyle: 'short' })}</time></li>)}</ol>
         {error.key === key && error.text && <ErrorState message={error.text}/>}
-        <form className="message-form" onSubmit={send}><label htmlFor="group-content">{t('Сообщение')}</label><AutoTextarea id="group-content" value={content} onChange={event => setDraft({ key, text: event.target.value })} rows={3} required maxLength={2000} disabled={pending}/><div className="feature-actions"><span className="feature-muted">{content.length} / 2 000</span><button className="button button-primary" disabled={pending || !content.trim()}>{t(pending ? 'Отправляем…' : 'Отправить')}</button></div></form>
+        <form className="message-form" onSubmit={send}><label htmlFor="group-content">{t('Сообщение')}</label><AutoTextarea id="group-content" value={content} onChange={event => setDraft({ key, text: event.target.value })} rows={1} required maxLength={2000} disabled={pending}/><div className="feature-actions"><span className="feature-muted">{content.length} / 2 000</span><button className="button button-primary" disabled={pending || !content.trim()}>{t(pending ? 'Отправляем…' : 'Отправить')}</button></div></form>
       </section>
-      <aside className="panel group-management"><h2>{c('Участники')} · {data.group.members.length}</h2>
-        {owner && <form onSubmit={event => { event.preventDefault(); void operation('', 'PATCH', { name: groupName.trim() }) }}><label>{c('Название группы')}<input required maxLength={100} value={groupName} onChange={event => setName({ key, value: event.target.value })}/></label><button className="button button-secondary" disabled={pending || !groupName.trim()}>{c('Переименовать')}</button></form>}
-        <ul className="group-members">{data.group.members.map(item => <li key={item.userId}><Link to={`/profile/${item.userId}`}>{item.user.displayName}</Link>{item.userId === data.group.ownerId && <small>{c('Владелец')}</small>}{owner && item.userId !== user.id && <div className="group-member-actions"><button className="button button-secondary" disabled={pending} onClick={() => void operation('/owner', 'POST', { userId: item.userId })}>{c('Передать права')}</button><button className="button button-quiet" disabled={pending} onClick={() => void operation(`/members/${encodeURIComponent(item.userId)}`, 'DELETE')}>{c('Удалить участника')}</button></div>}</li>)}</ul>
-        {owner && <div><label>{c('Найти участника')}<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={t('Введите минимум два символа.')}/></label>{people.loading ? <LoadingState/> : people.error ? <ErrorState message={people.error} onRetry={people.reload}/> : people.data && <ul className="group-members">{people.data.users.filter(person => !data.group.members.some(item => item.userId === person.id)).map(person => <li key={person.id}><span>{person.displayName}</span><button className="button button-secondary" disabled={pending} onClick={() => void operation('/members', 'POST', { userId: person.id })}>{c('Добавить')}</button></li>)}{!people.data.users.some(person => !data.group.members.some(item => item.userId === person.id)) && <li>{t('Участники не найдены. Попробуйте другое имя.')}</li>}</ul>}</div>}
-        {owner && data.group.members.length > 1 && <p className="feature-muted">{c('Сначала передайте права владельца другому участнику.')}</p>}
-        <button className="button button-secondary" disabled={pending || (owner && data.group.members.length > 1)} onClick={() => void operation('/leave', 'POST', undefined, true)}>{c('Выйти из группы')}</button>
-      </aside>
+
     </div>}
   </div>
 }

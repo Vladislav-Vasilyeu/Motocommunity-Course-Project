@@ -39,10 +39,11 @@ authRouter.post("/api/auth/register", async (request, response, next) => {
         passwordHash: await hashPassword(password),
         profile: { create: {} },
       },
-      select: { id: true, email: true, displayName: true, role: true, profile: true },
+      select: { id: true, email: true, displayName: true, role: true, profile: true, sessionVersion: true },
     });
-    response.cookie("motoclub_session", createSessionToken(user.id, user.role), sessionCookieOptions());
-    response.status(201).json({ user });
+    response.cookie("motoclub_session", createSessionToken(user.id, user.role, user.sessionVersion), sessionCookieOptions());
+    const { sessionVersion: _version, ...publicUser } = user;
+    response.status(201).json({ user: publicUser });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       response.status(409).json({ error: { code: "EMAIL_IN_USE", message: "Этот адрес уже зарегистрирован" } });
@@ -62,7 +63,7 @@ authRouter.post("/api/auth/login", async (request, response, next) => {
       return;
     }
     if (user.isBlocked) { response.status(403).json({ error: { code: "USER_BLOCKED", message: "Аккаунт заблокирован администратором" } }); return; }
-    response.cookie("motoclub_session", createSessionToken(user.id, user.role), sessionCookieOptions());
+    response.cookie("motoclub_session", createSessionToken(user.id, user.role, user.sessionVersion), sessionCookieOptions());
     response.json({ user: { id: user.id, email: user.email, displayName: user.displayName, role: user.role, profile: user.profile } });
   } catch (error) {
     next(error);
@@ -79,13 +80,14 @@ authRouter.get("/api/auth/me", requireAuth, async (request, response, next) => {
   try {
     const user = await prisma.user.findUnique({
       where: { id: request.userId },
-      select: { id: true, email: true, displayName: true, role: true, profile: true },
+      select: { id: true, email: true, displayName: true, role: true, profile: true, sessionVersion: true },
     });
     if (!user) {
       response.status(401).json({ error: { code: "UNAUTHORIZED", message: "Войдите в аккаунт" } });
       return;
     }
-    response.json({ user });
+    const { sessionVersion: _version, ...publicUser } = user;
+    response.json({ user: publicUser });
   } catch (error) {
     next(error);
   }

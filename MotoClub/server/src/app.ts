@@ -1,3 +1,4 @@
+import { passwordResetRouter } from "./routes/password-reset.js";
 import express from "express";
 import cors from "cors";
 import { errorHandler } from "./middleware/error-handler.js";
@@ -15,13 +16,17 @@ import { mediaRouter } from './routes/media.js';
 import { groupsRouter } from './routes/groups.js';
 import { listingsCompleteRouter } from './routes/listings-complete.js';
 import { profileAvatarRouter } from './routes/profile-avatar.js';
+import { travelEditRouter } from './routes/travel-edit.js';
 
 export function createApp() {
   const app = express();
+  // Docker exposes API on loopback only; one trusted nginx hop overwrites X-Forwarded-For.
+  if (process.env.TRUST_PROXY === "1") app.set("trust proxy", 1);
 
   app.use(cors({ origin: process.env.CLIENT_ORIGIN ?? "http://localhost:5173", credentials: true }));
   app.use(express.json({ limit: "64kb" }));
   app.use(authRouter);
+  app.use(passwordResetRouter);
   app.use(googleAuthRouter);
   app.use(accountCompleteRouter);
   app.use(profileAvatarRouter);
@@ -32,6 +37,7 @@ export function createApp() {
   app.use(mediaRouter);
   app.use(groupsRouter);
   app.use(listingsCompleteRouter);
+  app.use(travelEditRouter);
   app.use(apiRouter);
   app.use(tripParticipantsRouter);
   app.use(healthRouter);

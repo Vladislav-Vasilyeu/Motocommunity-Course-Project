@@ -1,7 +1,7 @@
 export type User = { id: string; email?: string; displayName: string; role?: string; profile?: { bio?: string; city?: string; ridingStyle?: string; avatarUrl?: string | null } }
 export type Post = { id: string; content: string; createdAt: string; author: User; community?: { id: string; name: string } | null }
 export type Listing = { id: string; title: string; description: string; category: string; price: string | number; condition: string; city: string; status: string; seller: User; media?: { id: string; mimeType: string; originalName?: string; size?: number; url?: string }[] }
-export type Community = { id: string; name: string; description: string; city: string; _count?: { members: number; posts: number } }
+export type Community = { avatarUrl?: string | null; id: string; name: string; description: string; city: string; _count?: { members: number; posts: number } }
 export type Motorcycle = { id: string; make: string; model: string; year?: number | null; mileage?: number | null; media?: { id:string;mimeType:string;originalName?:string;size?:number;url?:string }[] }
 export type Trip = { id: string; title: string; description: string; startsAt: string; organizer: User; waypoints: { id: string; latitude: number | string; longitude: number | string; label: string }[]; isJoined?: boolean; _count?: { participants: number } }
 export type Place = { id: string; name: string; category: string; city: string; latitude: number | string; longitude: number | string; description?: string }

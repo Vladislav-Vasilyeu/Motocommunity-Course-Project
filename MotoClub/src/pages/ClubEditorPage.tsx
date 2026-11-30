@@ -1,0 +1,19 @@
+import {useEffect,useState,type FormEvent} from 'react'
+import {Link,useNavigate,useParams} from 'react-router'
+import {useAuth} from '../features/auth/AuthProvider'
+import {api,getErrorMessage} from '../shared/api'
+import {formObject,type Community} from '../shared/types'
+import {clubText as c} from '../features/community/copy'
+import {useLocale} from '../shared/i18n'
+import {ErrorState,LoadingState,PageTitle} from '../shared/ui'
+import AutoTextarea from '../shared/AutoTextarea'
+import MediaUploader,{type MediaItem} from '../features/media/MediaUploader'
+import './entity-editor.css'
+type Club=Community&{rules:string}
+function ClubEditorPageForm(){useLocale();const {id}=useParams(),navigate=useNavigate(),{user,loading:authLoading}=useAuth();const [club,setClub]=useState<Club|null>(null),[media,setMedia]=useState<MediaItem[]>([]),[avatarChanged,setAvatarChanged]=useState(false),[uploading,setUploading]=useState(false),[busy,setBusy]=useState(false),[loading,setLoading]=useState(!!id),[error,setError]=useState('');
+ async function load(){setLoading(true);setError('');try{const d=await api<{community:Club;canEdit:boolean}>(`/api/communities/${id}`);if(!d.canEdit)throw new Error(c('Недостаточно прав','Access denied'));setClub(d.community);const mid=d.community.avatarUrl?.match(/^\/api\/media\/([^/]+)$/)?.[1];setMedia(mid?[{id:mid,mimeType:'image/jpeg'}]:[]);setAvatarChanged(false)}catch(e){setError(getErrorMessage(e))}finally{setLoading(false)}}
+ useEffect(()=>{if(id&&user)void load()},[id,user?.id]);async function save(event:FormEvent<HTMLFormElement>){event.preventDefault();if(busy||uploading)return;setBusy(true);setError('');try{const data=await api<{community:Club}>(`/api/communities${id?`/${id}`:''}`,{method:id?'PATCH':'POST',body:JSON.stringify({...formObject(event.currentTarget),...(!id||avatarChanged?{avatarMediaId:media[0]?.id??null}:{})})});navigate(`/communities/${data.community.id}`)}catch(e){setError(getErrorMessage(e))}finally{setBusy(false)}}
+ if(authLoading)return <LoadingState/>;if(!user)return <Link to="/login">{c('Войти','Sign in')}</Link>;if(loading)return <LoadingState/>;if(id&&!club)return <ErrorState message={error} onRetry={load}/>;
+ return <div className="entity-editor"><Link to={id?`/communities/${id}`:'/communities'}>{c('← Все клубы','← All clubs')}</Link><PageTitle eyebrow="MotoClub" title={id?c('Управление клубом','Club settings'):c('Создать клуб','Create club')} description=""/>{error&&<ErrorState message={error}/>}<section className="panel"><form className="form-grid" onSubmit={save}><label>{c('Название','Name')}<input disabled={busy} name="name" required minLength={3} maxLength={80} defaultValue={club?.name}/></label><label>{c('Город','City')}<input disabled={busy} name="city" maxLength={100} defaultValue={club?.city}/></label><label className="field-wide">{c('Описание','Description')}<AutoTextarea disabled={busy} name="description" maxLength={1000} defaultValue={club?.description}/></label><label className="field-wide">{c('Правила','Rules')}<AutoTextarea disabled={busy} name="rules" maxLength={10000} defaultValue={club?.rules}/></label><div className="field-wide"><h2>{c('Фото клуба','Club photo')}</h2><MediaUploader value={media} onChange={items=>{setMedia(items);setAvatarChanged(true)}} maxFiles={1} accept="images" disabled={busy} onBusyChange={setUploading}/></div><div className="form-buttons"><button className="button button-primary" disabled={busy||uploading}>{busy?c('Сохраняю…','Saving…'):c('Сохранить','Save')}</button><Link className="button button-secondary" to={id?`/communities/${id}`:'/communities'}>{c('Отмена','Cancel')}</Link></div></form></section></div>}
+
+export default function ClubEditorPage(){const {id,eventId}=useParams();const {user}=useAuth();return <ClubEditorPageForm key={`${user?.id??'guest'}:${id??'new'}:${eventId??'new'}`}/> }

@@ -6,8 +6,9 @@ import { Link, useParams } from 'react-router'
 import { useAuth } from '../features/auth/AuthProvider'
 import { api, getErrorMessage } from '../shared/api'
 import type { DirectMessage, MessageHistory } from '../shared/types'
-import { EmptyState, ErrorState, LoadingState, PageTitle } from '../shared/ui'
+import { EmptyState, ErrorState, LoadingState } from '../shared/ui'
 import './routes-messages.css'
+import './group-chat.css'
 import { usePageResource } from './usePageResource'
 import type { Dialog } from '../shared/types'
 import { useRealtimeEvent } from '../features/realtime/useRealtimeEvent'
@@ -60,7 +61,11 @@ export default function DialogPage() {
     setOlderKey(requestKey); setOperationError({ key, message: '' })
     try {
       const data = await api<MessageHistory>(`${endpoint}?cursor=${encodeURIComponent(current.nextCursor)}`)
-      if (activeKey.current === requestKey) setHistory((previous) => previous.key === requestKey ? { ...previous, messages: uniqueMessages([...data.messages, ...previous.messages]), nextCursor: data.nextCursor } : previous)
+      if (activeKey.current === requestKey) {
+        const element = log.current
+        if(element) prepend.current = {key,top:element.scrollTop,height:element.scrollHeight}
+        setHistory((previous) => previous.key === requestKey ? { ...previous, messages: uniqueMessages([...data.messages, ...previous.messages]), nextCursor: data.nextCursor } : previous)
+      }
     } catch (error) { if (activeKey.current === requestKey) setOperationError({ key: requestKey, message: getErrorMessage(error) }) }
     finally { setOlderKey((previous) => previous === requestKey ? '' : previous) }
   }
@@ -74,6 +79,7 @@ export default function DialogPage() {
     try {
       const result = await api<{ message: DirectMessage }>(endpoint, { method: 'POST', body: JSON.stringify({ content: message }) })
       if (activeKey.current === requestKey) {
+        sent.current = key
         setHistory((previous) => previous.key === requestKey ? { ...previous, messages: uniqueMessages([...previous.messages, result.message]) } : previous)
         setDraft({ key, content: '' })
       }
@@ -81,17 +87,34 @@ export default function DialogPage() {
     finally { setSendingKey((previous) => previous === requestKey ? '' : previous) }
   }
 
+  const log = useRef<HTMLOListElement>(null)
+  const journal = useRef({ key: '', top: 0, nearBottom: true, lastId: '' })
+  const prepend = useRef<{key:string;top:number;height:number}|null>(null)
+  const sent = useRef('')
+  useLayoutEffect(() => {
+    const element = log.current
+    if(!element || current.loading) return
+    const previous = journal.current
+    const last = current.messages.at(-1)
+    const anchor = prepend.current
+    if(previous.key !== key) element.scrollTop = element.scrollHeight
+    else if(anchor?.key === key) element.scrollTop = anchor.top + element.scrollHeight - anchor.height
+    else if(sent.current === key || (last?.id !== previous.lastId && (previous.nearBottom || last?.senderId === user?.id))) element.scrollTop = element.scrollHeight
+    else element.scrollTop = previous.top
+    prepend.current = null; sent.current = ''
+    journal.current = {key,top:element.scrollTop,nearBottom:element.scrollHeight-element.clientHeight-element.scrollTop <= 80,lastId:last?.id ?? ''}
+  },[current.messages,current.loading,key,user?.id])
   if (authLoading) return <LoadingState/>
   if (!user) return <EmptyState title={t("Личный диалог")} description={t("Войдите, чтобы прочитать сообщения.")} action={<Link to="/login" className="button button-primary">{t("Войти")}</Link>}/>
   if (!valid) return <EmptyState title={t("Выберите собеседника")} description={t("Откройте диалог с другим участником сообщества.")} action={<Link to="/messages" className="button button-primary">{t("К сообщениям")}</Link>}/>
-  return <div className="messages-feature mc-account-page mc-dialog-page"><Link className="feature-back" to="/messages">{t("← Все сообщения")}</Link><PageTitle eyebrow={t("Личный диалог")} title={current.userName || t("Сообщения")} description={t("Договорённости и разговоры с участником сообщества.")} action={<button className="button button-secondary" disabled={current.loading || sending || loadingOlder} onClick={() => { setOperationError({ key, message: '' }); setRevision((value) => value + 1) }}>{t("Обновить")}</button>}/>
+  return <div className="messages-feature mc-account-page mc-dialog-page"><header className="mc-chat-header"><Link className="button button-quiet" to="/messages">← <span className="sr-only">{t('К сообщениям')}</span></Link><h1>{current.userName || t('Сообщения')}</h1><Link className="button button-quiet" to={`/users/${userId}`}>{t('Профиль')}</Link></header>
     <div className="mc-messenger mc-messenger-active"><aside className="panel mc-dialog-sidebar"><Link className="feature-back" to="/messages">{t("← Все сообщения")}</Link>{dialogs.loading ? <LoadingState/> : dialogs.error ? <ErrorState message={dialogs.error} onRetry={dialogs.reload}/> : dialogs.data?.dialogs.map(dialog => <Link key={dialog.user.id} className={`dialog-row ${dialog.user.id === userId ? 'mc-dialog-selected' : ''}`} aria-current={dialog.user.id === userId ? 'page' : undefined} to={`/messages/${dialog.user.id}`}><span className="avatar">{dialog.user.displayName.slice(0, 1).toUpperCase()}</span><span className="dialog-person"><strong>{dialog.user.displayName}</strong><span className="dialog-preview">{dialog.lastMessage.content}</span></span></Link>)}</aside>
     {current.loading ? <LoadingState/> : current.error ? <ErrorState message={current.error} onRetry={() => setRevision((value) => value + 1)}/> : <section className="panel conversation-panel">
       {current.nextCursor && <button className="button button-secondary older-messages" disabled={loadingOlder} onClick={() => void loadOlder()}>{loadingOlder ? t("Загружаем…") : t("Загрузить более ранние сообщения")}</button>}
       {!current.messages.length && <EmptyState title={t("Начните разговор")} description={t("Первое сообщение появится здесь после отправки.")}/>}
-      <ol className="conversation-log" aria-label={t("История сообщений")} aria-live="polite" aria-relevant="additions">{current.messages.map((message) => <li key={message.id} className={`message-bubble ${message.senderId === user.id ? 'message-own' : ''}`}><span className="sr-only">{message.senderId === user.id ? t("Вы") : current.userName}: </span><p>{message.content}</p><time dateTime={message.createdAt}>{new Intl.DateTimeFormat(getIntlLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(message.createdAt))}</time></li>)}</ol>
+      <ol ref={log} style={{overflowAnchor:'none'}} onScroll={event => {const element=event.currentTarget;journal.current={...journal.current,key,top:element.scrollTop,nearBottom:element.scrollHeight-element.clientHeight-element.scrollTop <= 80}}} className="conversation-log" aria-label={t("История сообщений")} aria-live="polite" aria-relevant="additions">{current.messages.map((message) => <li key={message.id} className={`message-bubble ${message.senderId === user.id ? 'message-own' : ''}`}><span className="sr-only">{message.senderId === user.id ? t("Вы") : current.userName}: </span><p>{message.content}</p><time dateTime={message.createdAt}>{new Intl.DateTimeFormat(getIntlLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(message.createdAt))}</time></li>)}</ol>
       {operationError.key === key && operationError.message && <ErrorState message={operationError.message}/>}
-      <form className="message-form" onSubmit={send}><label htmlFor="message-content">{t("Сообщение")}</label><AutoTextarea id="message-content" maxLength={2000} required value={content} disabled={sending} onChange={(event) => setDraft({ key, content: event.target.value })} placeholder={t("Напишите участнику…")} rows={3}/><div className="feature-actions"><span className="feature-muted">{content.length} / 2 000</span><button className="button button-primary" disabled={sending || !content.trim()}>{sending ? t("Отправляем…") : t("Отправить")}</button></div></form>
+      <form className="message-form" onSubmit={send}><label htmlFor="message-content">{t("Сообщение")}</label><AutoTextarea id="message-content" maxLength={2000} required value={content} disabled={sending} onChange={(event) => setDraft({ key, content: event.target.value })} placeholder={t("Напишите участнику…")} rows={1}/><div className="feature-actions"><span className="feature-muted">{content.length} / 2 000</span><button className="button button-primary" disabled={sending || !content.trim()}>{sending ? t("Отправляем…") : t("Отправить")}</button></div></form>
     </section>}
     </div>
   </div>

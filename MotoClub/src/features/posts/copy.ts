@@ -1,6 +1,12 @@
 import { getLocale } from '../../shared/i18n'
 const en: Record<string, string> = {
-  'Лайк': 'Like', 'Дизлайк': 'Dislike', 'Реакции': 'Reactions',
+  'Действия с публикацией': 'Post actions', 'Комментарий удалён': 'Comment deleted',
+  'Ответить': 'Reply', 'Ответ для': 'Reply to', 'Ваш ответ': 'Your reply',
+  'Редактировать комментарий': 'Edit comment', 'Повторить': 'Retry', 'Загрузка комментариев…': 'Loading comments…',
+  'Редактирование доступно только автору публикации.': 'Only the post author can edit this post.',
+  'Публикация в сообществе': 'Post in community', 'Публикация в профиле': 'Post on profile',
+  'Назад': 'Back',
+  'Лайк':  'Like', 'Дизлайк': 'Dislike', 'Реакции': 'Reactions',
   'Мои публикации': 'My posts',
   'Здесь появятся доступные вам публикации пользователя.': 'This user’s posts that are visible to you will appear here.',
   'Поиск публикаций': 'Search posts', 'Попробуйте другой запрос.': 'Try another search.',

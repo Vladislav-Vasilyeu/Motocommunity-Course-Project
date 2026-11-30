@@ -3,7 +3,7 @@ import { prisma } from "../db/client.js";
 import { Prisma } from "../generated/prisma/client.js";
 
 export const googleCallbackPath = "/api/auth/google/callback";
-const userSelect = { id: true, role: true, isBlocked: true } as const;
+const userSelect = { id: true, role: true, isBlocked: true, sessionVersion: true } as const;
 type GoogleIdentity = NonNullable<Awaited<ReturnType<typeof verifyGoogleIdentity>>>;
 
 export async function googleIsLinked(userId: string) {

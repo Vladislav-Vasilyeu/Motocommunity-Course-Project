@@ -58,6 +58,8 @@ enum TripStatus {
 model User {
   id                     String            @id @default(uuid())
   email                  String            @unique
+  sessionVersion         Int               @default(0)
+  passwordResetTokens    PasswordResetToken[]
   passwordHash           String?
   googleSubject          String?           @unique
   displayName            String
@@ -216,6 +218,7 @@ model Friendship {
 
 model Community {
   id          String            @id @default(uuid())
+  avatarUrl   String?
   ownerId     String
   name        String
   description String            @default("")
@@ -466,6 +469,11 @@ model MediaAsset {
 }
 
 model PostComment {
+  parentId  String?
+  parent    PostComment? @relation("CommentReplies", fields: [parentId], references: [id], onDelete: SetNull)
+  replies   PostComment[] @relation("CommentReplies")
+  deletedAt DateTime?
+  @@index([postId, parentId, createdAt])
   id        String @id @default(uuid())
   postId    String
   authorId  String
@@ -561,4 +569,16 @@ model GroupMessage {
   group GroupConversation @relation(fields: [groupId], references: [id], onDelete: Cascade)
   sender User @relation(fields: [senderId], references: [id], onDelete: Cascade)
   @@index([groupId, createdAt, id])
+}
+
+model PasswordResetToken {
+  id String @id @default(uuid())
+  tokenHash String @unique
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([userId])
+  @@index([expiresAt])
 }

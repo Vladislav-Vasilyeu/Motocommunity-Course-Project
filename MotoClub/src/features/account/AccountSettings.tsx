@@ -4,6 +4,7 @@ import { api, getErrorMessage } from "../../shared/api";
 import { useLocale } from "../../shared/i18n";
 import { ErrorState, LoadingState } from "../../shared/ui";
 import { usePageResource } from "../../pages/usePageResource";
+import PasswordInput from "../../shared/PasswordInput";
 
 type Preferences = {
   profileVisibility: string;
@@ -162,8 +163,7 @@ function PasswordForm() {
         >
           <label>
             {t("Текущий пароль")}
-            <input
-              type="password"
+            <PasswordInput
               name="currentPassword"
               autoComplete="current-password"
               maxLength={128}
@@ -171,8 +171,7 @@ function PasswordForm() {
           </label>
           <label>
             {t("Новый пароль")}
-            <input
-              type="password"
+            <PasswordInput
               name="password"
               autoComplete="new-password"
               required
@@ -194,8 +193,7 @@ function PasswordForm() {
           </label>
           <label>
             {t("Текущий пароль")}
-            <input
-              type="password"
+            <PasswordInput
               name="password"
               required
               autoComplete="current-password"

@@ -1,14 +1,14 @@
 import { Router, type ErrorRequestHandler } from 'express';
 import { prisma } from '../db/client.js';
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
-import { access, managed, CommunityError, clubInput, eventInput, publicUser, applyToCommunity, withdrawMembership, reviewApplication } from '../services/communities-complete.service.js';
+import { access, managed, CommunityError, saveClub, eventInput, publicUser, applyToCommunity, withdrawMembership, reviewApplication } from '../services/communities-complete.service.js';
 export const communitiesCompleteRouter=Router();
 const r=communitiesCompleteRouter;
 const param=(value:unknown)=>String(value);
 r.get('/api/communities', optionalAuth, async (q,s)=>{const search=typeof(q.query.q??q.query.search)==='string'?String(q.query.q??q.query.search).trim().slice(0,100):'';const limit=Math.min(200,Math.max(1,Number(q.query.limit)||100)),offset=Math.max(0,Number(q.query.offset)||0);s.json({communities:await prisma.community.findMany({where:search?{OR:[{name:{contains:search,mode:'insensitive'}},{city:{contains:search,mode:'insensitive'}},{description:{contains:search,mode:'insensitive'}}]}:{},orderBy:{createdAt:'desc'},take:Math.floor(limit),skip:Math.floor(offset),include:{_count:{select:{members:{where:{status:'ACTIVE'}},posts:true}}}})});});
-r.post('/api/communities',requireAuth,async(q,s)=>{const community=await prisma.community.create({data:{...clubInput(q.body??{}),ownerId:q.userId!,members:{create:{userId:q.userId!,role:'OWNER',status:'ACTIVE'}}}});s.status(201).json({community});});
+r.post('/api/communities',requireAuth,async(q,s)=>{const community=await saveClub(q.userId!,q.body??{});s.status(201).json({community});});
 r.get('/api/communities/:id',optionalAuth,async(q,s)=>{const {member,...detail}=await access(prisma,param(q.params.id),q.userId);s.json({...detail,membershipRole:detail.isOwner?'OWNER':member?.status==='ACTIVE'?member.role:null});});
-r.patch('/api/communities/:id',requireAuth,async(q,s)=>{const id=param(q.params.id);await managed(id,q.userId!,true);s.json({community:await prisma.community.update({where:{id},data:clubInput(q.body??{})})});});
+r.patch('/api/communities/:id',requireAuth,async(q,s)=>{const id=param(q.params.id);s.json({community:await saveClub(q.userId!,q.body??{},id)});});
 r.delete('/api/communities/:id',requireAuth,async(q,s)=>{const id=param(q.params.id);await managed(id,q.userId!,true);await prisma.community.delete({where:{id}});s.json({ok:true});});
 r.post('/api/communities/:id/join',requireAuth,async(q,s)=>{s.json(await applyToCommunity(param(q.params.id),q.userId!));});
 r.delete('/api/communities/:id/membership',requireAuth,async(q,s)=>{await withdrawMembership(param(q.params.id),q.userId!);s.json({ok:true});});

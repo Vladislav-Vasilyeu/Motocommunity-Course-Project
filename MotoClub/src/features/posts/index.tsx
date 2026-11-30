@@ -1,10 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
 import { api,getErrorMessage } from '../../shared/api'
 import { useLocale } from '../../shared/i18n'
 import { EmptyState, ErrorState, LoadingState } from '../../shared/ui'
 import { useAuth } from '../auth/AuthProvider'
-import PostEditor from './PostEditor'
 import PostCard from './PostCard'
 import type { RichPost } from './types'
 import { p } from './copy'
@@ -19,7 +18,7 @@ export function PostsFeed(props: PostsFeedProps) {
 }
 
 function PostsFeedContent({communityId,authorId,saved=false,canPost=true}:PostsFeedProps) {
-  useLocale();const {user}=useAuth();const [params]=useSearchParams()
+  useLocale();const {user}=useAuth()
   const [rows,setRows]=useState<RichPost[]>([]),[search,setSearch]=useState(''),[draft,setDraft]=useState(''),[following,setFollowing]=useState(false),[page,setPage]=useState(1),[more,setMore]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState('')
   const requestId=useRef(0)
   const load=useCallback(async()=>{const current=++requestId.current;setLoading(true);setError('');if(page===1)setRows([]);try{const query=new URLSearchParams({search,page:String(page)});if(communityId)query.set('communityId',communityId);if(authorId)query.set('authorId',authorId);if(saved)query.set('saved','1');if(following)query.set('following','1');const data=await api<{posts:RichPost[];hasMore:boolean}>(`/api/posts?${query}`);if(current!==requestId.current)return;setRows(prev=>page===1?data.posts:[...prev,...data.posts.filter(post=>!prev.some(old=>old.id===post.id))]);setMore(data.hasMore)}catch(err){if(current===requestId.current)setError(getErrorMessage(err))}finally{if(current===requestId.current)setLoading(false)}},[search,page,communityId,authorId,saved,following,user?.id])
@@ -36,10 +35,9 @@ function PostsFeedContent({communityId,authorId,saved=false,canPost=true}:PostsF
         <button type="submit" className="button button-secondary" aria-label={p('Найти')} title={p('Найти')}><Icon name="search"/></button>
       </form>
     </div>
-    {!saved&&canPost&&(!authorId||authorId===user?.id)&&(user?<details id="new-post" className="panel mc-compose mc-feed-compose" open={params.get('compose')==='1'?true:undefined}>
-      <summary><span className="mc-compose-plus"><Icon name="plus" size={22}/></span><span>{p('Что хотите рассказать другим райдерам?')}</span><span className="mc-compose-label">{p('Новая публикация')}</span></summary>
-      <PostEditor communityId={communityId} onSaved={post=>{setRows(items=>[post,...items]);setPage(1)}}/>
-    </details>:<p className="callout mc-feed-login">{p('Войдите, чтобы опубликовать запись.')} <Link to="/login">{p('Войти')}</Link></p>)}
+    {!saved&&canPost&&(!authorId||authorId===user?.id)&&(user?<Link to={`/posts/new${communityId?`?communityId=${encodeURIComponent(communityId)}`:authorId?`?authorId=${encodeURIComponent(authorId)}`:''}`} className="panel mc-compose mc-feed-compose mc-compose-link">
+      <span className="mc-compose-plus"><Icon name="plus" size={22}/></span><span>{p('Что хотите рассказать другим райдерам?')}</span><span className="mc-compose-label">{p('Новая публикация')}</span>
+    </Link>:<p className="callout mc-feed-login">{p('Войдите, чтобы опубликовать запись.')} <Link to="/login">{p('Войти')}</Link></p>)}
     {error&&<ErrorState message={error} onRetry={load}/>}
     <div className="post-list mc-post-list" aria-busy={loading}>{rows.map(post=><PostCard key={post.id} post={post} onChange={next=>setRows(items=>saved&&!next.isSaved?items.filter(item=>item.id!==next.id):items.map(item=>item.id===next.id?next:item))} onDelete={id=>setRows(items=>items.filter(item=>item.id!==id))}/>)}</div>
     {loading?<LoadingState/>:!rows.length&&!error?<EmptyState title={p('Пока нет публикаций')} description={p(search?'Попробуйте другой запрос.':authorId&&authorId!==user?.id?'Здесь появятся доступные вам публикации пользователя.':'Опубликуйте первую запись.')}/>:null}

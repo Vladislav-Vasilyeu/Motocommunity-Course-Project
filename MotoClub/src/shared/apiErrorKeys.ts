@@ -1,4 +1,8 @@
 export const apiErrorKeys: Record<string, string> = {
+  PASSWORD_RESET_UNAVAILABLE: 'Восстановление пароля временно недоступно. Попробуйте позже.',
+  RESET_RATE_LIMITED: 'Слишком много запросов. Попробуйте через 15 минут.',
+  PASSWORD_MISMATCH: 'Пароли не совпадают',
+  INVALID_RESET_TOKEN: 'Ссылка недействительна, уже использована или срок её действия истёк. Запросите новую.',
   USER_BLOCKED: 'Аккаунт заблокирован администратором',
   PAYLOAD_TOO_LARGE: 'Размер запроса превышает допустимый лимит',
   UNAUTHORIZED: 'Войдите в аккаунт', FORBIDDEN: 'Недостаточно прав', NOT_FOUND: 'Объект не найден',

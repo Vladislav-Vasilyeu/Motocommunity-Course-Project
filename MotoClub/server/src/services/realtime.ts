@@ -10,8 +10,8 @@ async function authenticatedUser(socket: Socket) {
   const token = cookieValue(socket.handshake.headers.cookie, "motoclub_session");
   const session = token && readSessionToken(token);
   if (!session) return null;
-  const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { id: true, isBlocked: true } });
-  return user && !user.isBlocked ? user : null;
+  const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { id: true, isBlocked: true, sessionVersion: true } });
+  return user && !user.isBlocked && user.sessionVersion === session.sessionVersion ? user : null;
 }
 
 export function attachRealtime(server: HttpServer) {
@@ -44,14 +44,14 @@ export function attachRealtime(server: HttpServer) {
 
 export async function notifyUser(userId: string, event: string, payload: unknown) {
   if (!io) return;
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { isBlocked: true } });
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { isBlocked: true, sessionVersion: true } });
   if (!user || user.isBlocked) { disconnectUser(userId); return; }
   // Recheck expiry for long-lived connections before delivering private data.
   const sockets = await io.in(room(userId)).fetchSockets();
   for (const socket of sockets) {
     const token = cookieValue(socket.handshake.headers.cookie, "motoclub_session");
     const session = token && readSessionToken(token);
-    if (!session || session.userId !== userId) socket.disconnect(true);
+    if (!session || session.userId !== userId || session.sessionVersion !== user.sessionVersion) socket.disconnect(true);
     else socket.emit(event, payload);
   }
 }

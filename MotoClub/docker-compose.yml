@@ -21,10 +21,17 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
+      TRUST_PROXY: "1"
       PORT: 3000
       DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://motoclub:motoclub@db:5432/motoclub?schema=public}
       AUTH_SECRET: ${AUTH_SECRET:-}
       CLIENT_ORIGIN: ${DOCKER_CLIENT_ORIGIN:-http://localhost:${WEB_PORT:-8088}}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-${SMTP_USER:-}}
+      SMTP_LOCAL_CAPTURE: ${SMTP_LOCAL_CAPTURE:-false}
       MEDIA_DIRECTORY: /data/media
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}

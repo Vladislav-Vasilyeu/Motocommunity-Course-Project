@@ -3,6 +3,8 @@ import { createBrowserRouter, Link, Navigate, useLocation } from 'react-router'
 import AppLayout from './AppLayout'
 import { useLocale } from '../shared/i18n'
 const AdminPage = lazy(() => import('../pages/AdminPage'))
+const GroupEditorPage = lazy(() => import('../pages/GroupEditorPage'))
+const GroupSettingsPage = lazy(() => import('../pages/GroupSettingsPage'))
 const GroupChatPage = lazy(() => import('../pages/GroupChatPage'))
 const UserPage = lazy(() => import('../pages/UserPage'))
 const SearchPage = lazy(() => import('../pages/SearchPage'))
@@ -29,6 +31,19 @@ const FriendsPage = lazy(() => import('../pages/FriendsPage'))
 const ProfilePage = lazy(() => import('../pages/ProfilePage'))
 const AuthPage = lazy(() => import('../pages/AuthPage'))
 
+const ListingEditorPage = lazy(() => import('../pages/ListingEditorPage'))
+const GarageEditorPage = lazy(() => import('../pages/GarageEditorPage'))
+const ProfileSettingsPage = lazy(() => import('../pages/ProfileSettingsPage'))
+const ClubEditorPage = lazy(() => import('../pages/ClubEditorPage'))
+const ClubEventEditorPage = lazy(() => import('../pages/ClubEventEditorPage'))
+const RouteEditorPage = lazy(() => import('../pages/RouteEditorPage'))
+const TripEditorPage = lazy(() => import('../pages/TripEditorPage'))
+const PlaceEditorPage = lazy(() => import('../pages/PlaceEditorPage'))
+const SecuritySettingsPage = lazy(() => import('../pages/SecuritySettingsPage'))
+const ForgotPasswordPage = lazy(() => import('../pages/ForgotPasswordPage'))
+const ResetPasswordPage = lazy(() => import('../pages/ResetPasswordPage'))
+const PostEditorPage = lazy(() => import('../pages/PostEditorPage'))
+
 function PageLoader() { const { t } = useLocale(); return <div className="loading-block" role="status">{t("Загружаю страницу…")}</div> }
 function wrap(Page: React.LazyExoticComponent<() => React.JSX.Element | null>) { return <Suspense fallback={<PageLoader />}><Page /></Suspense> }
 
@@ -44,7 +59,23 @@ function LegacyTravelRedirect() {
 
 export const router = createBrowserRouter([
   { element: <AppLayout />, children: [
+    { path: '/posts/new', element: wrap(PostEditorPage) },
+    { path: '/posts/:id/edit', element: wrap(PostEditorPage) },
+    { path: '/market/new', element: wrap(ListingEditorPage) },
+    { path: '/market/:id/edit', element: wrap(ListingEditorPage) },
+    { path: '/garage/new', element: wrap(GarageEditorPage) },
+    { path: '/garage/:id/edit', element: wrap(GarageEditorPage) },
+    { path: '/communities/new', element: wrap(ClubEditorPage) },
+    { path: '/communities/:id/edit', element: wrap(ClubEditorPage) },
+    { path: '/communities/:id/events/new', element: wrap(ClubEventEditorPage) },
+    { path: '/communities/:id/events/:eventId/edit', element: wrap(ClubEventEditorPage) },
+    { path: '/settings/profile', element: wrap(ProfileSettingsPage) },
+    { path: '/settings/security', element: wrap(SecuritySettingsPage) },
+    { path: '/forgot-password', element: wrap(ForgotPasswordPage) },
+    { path: '/reset-password', element: wrap(ResetPasswordPage) },
     { path: '/admin', element: wrap(AdminPage) },
+    { path: '/groups/new', element: wrap(GroupEditorPage) },
+    { path: '/groups/:groupId/settings', element: wrap(GroupSettingsPage) },
     { path: '/groups/:groupId', element: wrap(GroupChatPage) },
     { path: '/users/:id', element: wrap(UserPage) },
     { path: '/profile/:id', element: wrap(UserPage) },
@@ -57,6 +88,12 @@ export const router = createBrowserRouter([
     { path: '/', element: wrap(FeedPage) },
     { path: '/travel', element: wrap(TravelPage), children: [
       { index: true, element: <Navigate to="/travel/trips" replace/> },
+      { path: 'routes/new', element: wrap(RouteEditorPage) },
+      { path: 'routes/:id/edit', element: wrap(RouteEditorPage) },
+      { path: 'trips/new', element: wrap(TripEditorPage) },
+      { path: 'trips/:id/edit', element: wrap(TripEditorPage) },
+      { path: 'places/new', element: wrap(PlaceEditorPage) },
+      { path: 'places/:id/edit', element: wrap(PlaceEditorPage) },
       { path: 'trips', element: wrap(TripsPage) },
       { path: 'routes', element: wrap(RoutesPage) },
       { path: 'routes/:id', element: wrap(RoutePage) },
