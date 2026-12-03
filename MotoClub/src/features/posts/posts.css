@@ -139,3 +139,4 @@
 .mc-post-review-actions textarea { width:100%; min-height:70px; }
 .mc-post-review-actions .card-actions { margin:0; }
 .mc-post-club-note { margin:0; color:var(--text-muted); line-height:1.6; }
+.mc-feed#club-posts { scroll-margin-top:calc(var(--mc-header-height,72px) + 16px); }

@@ -1,4 +1,5 @@
 export const apiErrorKeys: Record<string, string> = {
+ FRIENDSHIP_EXISTS:'Сначала удалите пользователя из друзей',
  COMMUNITY_NAME_EXISTS:'Клуб с таким названием уже существует',
  INVALID_MODERATION:'Укажите причину отклонения от 3 до 1000 символов',
  POST_NOT_PENDING:'Публикация уже рассмотрена или изменена',

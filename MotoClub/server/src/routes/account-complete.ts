@@ -1,3 +1,4 @@
+import { relationship, removeFriend, setFollowing, withdrawFriendRequest, publishConnections } from '../services/friend-requests.service.js';
 import { validPassword, passwordRequirements } from '../lib/password-policy.js';
 import { Router } from 'express';
 import { prisma } from '../db/client.js';
@@ -78,21 +79,23 @@ accountCompleteRouter.get('/api/users/:id', optionalAuth, async (req, res) => {
   const motorcycles = garageVisible
     ? await prisma.motorcycle.findMany({ where: { ownerId: user.id }, include: { media: { select: { id: true, mimeType: true, originalName: true } } } }) : [];
   const { isBlocked, ...safe } = user;
-  res.json({ user: { ...safe, garageHidden: !garageVisible, motorcycles: motorcycles.map(bike => ({ ...bike, media: bike.media.map(asset => ({ ...asset, url: `/api/media/${asset.id}` })) })) }, isFollowing: Boolean(req.userId && await prisma.follow.findUnique({ where: { followerId_followedId: { followerId: req.userId, followedId: user.id } } })) });
+  const state = await relationship(req.userId, user.id);
+  res.json({ user: { ...safe, garageHidden: !garageVisible, motorcycles: motorcycles.map(bike => ({ ...bike, media: bike.media.map(asset => ({ ...asset, url: `/api/media/${asset.id}` })) })) }, isFollowing: state.isFollowing, relationship: state });
 });
 
 accountCompleteRouter.get('/api/connections', requireAuth, async (req, res) => {
   const id = req.userId!;
   const ids = await friendIds(id);
-  const [friends, incoming, outgoing, following, followers] = await Promise.all([
+  const [friends, incoming, outgoing, following, followers, followerRequests] = await Promise.all([
     prisma.user.findMany({ where: { id: { in: ids }, isBlocked: false, role: { not: 'ADMIN' } }, select: summary }),
     prisma.friendRequest.findMany({ where: { receiverId: id, status: 'PENDING', sender: { isBlocked: false, role: { not: 'ADMIN' } } }, include: { sender: { select: summary } } }),
     prisma.friendRequest.findMany({ where: { senderId: id, status: 'PENDING', receiver: { isBlocked: false, role: { not: 'ADMIN' } } }, include: { receiver: { select: summary } } }),
-    prisma.follow.findMany({ where: { followerId: id, followed: { isBlocked: false, role: { not: 'ADMIN' } } }, include: { followed: { select: summary } } }),
-    prisma.follow.findMany({ where: { followedId: id, follower: { isBlocked: false, role: { not: 'ADMIN' } } }, include: { follower: { select: summary } } }),
+    prisma.follow.findMany({ where: { followerId: id, followedId: { notIn: ids }, followed: { isBlocked: false, role: { not: 'ADMIN' } } }, include: { followed: { select: summary } } }),
+    prisma.follow.findMany({ where: { followedId: id, followerId: { notIn: ids }, follower: { isBlocked: false, role: { not: 'ADMIN' } } }, include: { follower: { select: summary } } }),
+    prisma.friendRequest.findMany({ where: { receiverId: id, status: { in: ['PENDING','DECLINED'] }, sender: { isBlocked: false, role: { not: 'ADMIN' } } }, select: { id: true, senderId: true } }),
   ]);
   async function safe(user: typeof friends[number]) { return { id: user.id, displayName: user.displayName, profile: await canViewResource(user.id, id, user.profileVisibility) ? user.profile : null }; }
-  res.json({ friends: await Promise.all(friends.map(safe)), incoming: await Promise.all(incoming.map(async r => ({ ...r, sender: await safe(r.sender) }))), outgoing: await Promise.all(outgoing.map(async r => ({ ...r, receiver: await safe(r.receiver) }))), following: await Promise.all(following.map(r => safe(r.followed))), followers: await Promise.all(followers.map(r => safe(r.follower))) });
+  res.json({ friends: await Promise.all(friends.map(safe)), incoming: await Promise.all(incoming.map(async r => ({ ...r, sender: await safe(r.sender) }))), outgoing: await Promise.all(outgoing.map(async r => ({ ...r, receiver: await safe(r.receiver) }))), following: await Promise.all(following.map(r => safe(r.followed))), followers: await Promise.all(followers.map(async r => ({ ...await safe(r.follower), friendRequestId: followerRequests.find(request => request.senderId === r.followerId)?.id ?? null }))) });
 });
 
 accountCompleteRouter.get('/api/friends', requireAuth, async (req, res) => {
@@ -105,26 +108,31 @@ accountCompleteRouter.get('/api/friends', requireAuth, async (req, res) => {
 });
 accountCompleteRouter.delete('/api/friends/:id', requireAuth, async (req, res) => {
   const peer = String(req.params.id), id = req.userId!;
-  await prisma.$transaction([
-    prisma.friendship.deleteMany({ where: { OR: [{ userAId: id, userBId: peer }, { userAId: peer, userBId: id }] } }),
-    prisma.friendRequest.updateMany({ where: { status: 'ACCEPTED', OR: [{ senderId: id, receiverId: peer }, { senderId: peer, receiverId: id }] }, data: { status: 'DECLINED' } }),
-  ]);
+  if (!await removeFriend(id, peer)) { fail(res, 404, 'NOT_FOUND', 'Пользователь не найден'); return; }
+  await publishConnections(id, peer);
   res.status(204).end();
 });
 accountCompleteRouter.delete('/api/friend-requests/:id', requireAuth, async (req, res) => {
-  const result = await prisma.friendRequest.deleteMany({ where: { id: String(req.params.id), senderId: req.userId, status: 'PENDING' } });
-  if (!result.count) { fail(res, 404, 'NOT_FOUND', 'Заявка не найдена'); return; }
+  const id = String(req.params.id);
+  const request = await prisma.friendRequest.findFirst({ where: { id, senderId: req.userId }, select: { receiverId: true } });
+  if (!request || !await withdrawFriendRequest(req.userId!, id)) { fail(res, 404, 'NOT_FOUND', 'Заявка не найдена'); return; }
+  await publishConnections(req.userId!, request.receiverId);
   res.status(204).end();
 });
 accountCompleteRouter.put('/api/users/:id/follow', requireAuth, async (req, res) => {
   const target = String(req.params.id);
   if (target === req.userId) { fail(res, 400, 'INVALID_REQUEST', 'Нельзя подписаться на себя'); return; }
-  if (!await prisma.user.findFirst({ where: { id: target, isBlocked: false, role: { not: 'ADMIN' } } })) { fail(res, 404, 'NOT_FOUND', 'Пользователь не найден'); return; }
-  await prisma.follow.createMany({ data: { followerId: req.userId!, followedId: target }, skipDuplicates: true });
+  if (await setFollowing(req.userId!, target, true) === 'missing-user') { fail(res, 404, 'NOT_FOUND', 'Пользователь не найден'); return; }
+  await publishConnections(req.userId!, target);
   res.status(204).end();
 });
 accountCompleteRouter.delete('/api/users/:id/follow', requireAuth, async (req, res) => {
-  await prisma.follow.deleteMany({ where: { followerId: req.userId, followedId: String(req.params.id) } });
+  const target = String(req.params.id);
+  if (target === req.userId) { fail(res, 400, 'INVALID_REQUEST', 'Нельзя подписаться на себя'); return; }
+  const result = await setFollowing(req.userId!, target, false);
+  if (result === 'missing-user') { fail(res, 404, 'NOT_FOUND', 'Пользователь не найден'); return; }
+  if (result === 'friends') { fail(res, 409, 'FRIENDSHIP_EXISTS', 'Сначала удалите пользователя из друзей'); return; }
+  await publishConnections(req.userId!, target);
   res.status(204).end();
 });
 

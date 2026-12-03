@@ -1,4 +1,5 @@
 export const supportTranslations: Record<string,string> = {
+ 'Сначала удалите пользователя из друзей':'Remove this user from friends first',
  'Войдите, чтобы увидеть сохранённые публикации.':'Sign in to see saved posts.',
  'Подтвердить действие':'Confirm action',
  'Клуб с таким названием уже существует':'A club with this name already exists',

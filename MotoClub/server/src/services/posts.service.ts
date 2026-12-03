@@ -2,6 +2,7 @@ import { prisma } from '../db/client.js';
 import { Prisma, type Visibility } from '../generated/prisma/client.js';
 import { visiblePostsWhere } from './privacy.service.js';
 import { activeUser, ContentError, mediaSelect, lockMedia, isReservedMedia } from './media.service.js';
+import { createNotification, publishNotifications } from './notifications.service.js';
 
 const authorSelect = { id: true, displayName: true, profile: { select: { city: true, avatarUrl: true } } } as const;
 const includePost = (viewerId?: string) => ({ author: { select: authorSelect }, community: { select: { id: true, name: true } }, media: { select: mediaSelect }, _count: { select: { comments: { where: { deletedAt: null, author: { role: { not: 'ADMIN' } } } }, reactions: true } }, reactions: { where: { userId: viewerId ?? '' }, select: { kind: true } }, savedBy: { where: { userId: viewerId ?? '' }, select: { userId: true } } } as const);
@@ -124,6 +125,7 @@ export async function savePost(userId: string, body: Record<string, unknown>, id
   if (communityId) await communityPosting(userId, communityId);
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { postVisibility: true } });
   const data = input({ ...body, ...(communityId ? { visibility: 'PUBLIC' } : {}), content: body.content ?? existing?.content, mediaIds: body.mediaIds ?? (existing ? (await prisma.mediaAsset.findMany({ where: { postId: id }, select: { id: true } })).map(row => row.id) : []) }, existing?.visibility ?? user.postVisibility);
+  let reviewRecipients: string[] = [];
   const postId = await prisma.$transaction(async tx => {
     if (communityId) {
       await tx.$queryRaw`SELECT id FROM "Community" WHERE id = ${communityId} FOR UPDATE`;
@@ -142,8 +144,16 @@ export async function savePost(userId: string, body: Record<string, unknown>, id
       const claimed = await tx.mediaAsset.updateMany({ where: { id: { in: data.ids }, ownerId: userId, motorcycleId: null, listingId: null, OR: [{ postId: null }, { postId: post.id }] }, data: { postId: post.id } });
       if (claimed.count !== data.ids.length) throw new ContentError(409, 'INVALID_MEDIA', 'Файл уже прикреплён');
     }
+    if (communityId) {
+      const community = await tx.community.findUniqueOrThrow({ where: { id: communityId }, select: { name: true, ownerId: true, members: { where: { status: 'ACTIVE', role: 'MODERATOR' }, select: { userId: true } } } });
+      const candidates = [...new Set([community.ownerId, ...community.members.map(member => member.userId)])];
+      const recipients = await tx.user.findMany({ where: { id: { in: candidates, not: userId }, isBlocked: false, role: { not: 'ADMIN' } }, select: { id: true } });
+      reviewRecipients = recipients.map(recipient => recipient.id);
+      await Promise.all(reviewRecipients.map(recipientId => createNotification(tx, 'COMMUNITY_POST_REVIEW', userId, recipientId, { communityId, preview: `${community.name}: ${data.content || '📷'}` })));
+    }
     return post.id;
   });
+  await Promise.all(reviewRecipients.map(publishNotifications));
   return getPost(postId, userId);
 }
 export async function deletePost(userId: string, id: string) {

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
+import { useRealtimeEvent } from '../realtime/useRealtimeEvent'
 import { api,getErrorMessage } from '../../shared/api'
 import { useLocale } from '../../shared/i18n'
 import { EmptyState, ErrorState, LoadingState } from '../../shared/ui'
@@ -19,13 +20,29 @@ export function PostsFeed(props: PostsFeedProps) {
 
 function PostsFeedContent({communityId,authorId,saved=false,canPost=true,canReview=false}:PostsFeedProps) {
   useLocale();const {user}=useAuth()
-  const [rows,setRows]=useState<RichPost[]>([]),[search,setSearch]=useState(''),[draft,setDraft]=useState(''),[following,setFollowing]=useState(false),[page,setPage]=useState(1),[more,setMore]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState('')
+  const [rows,setRows]=useState<RichPost[]>([]),[search,setSearch]=useState(''),[draft,setDraft]=useState(''),[following,setFollowing]=useState(false),[more,setMore]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState('')
   const requestId=useRef(0)
-  const [clubView,setClubView]=useState<'published'|'saved'|'mine'|'review'>('published')
+  const [params,setParams]=useSearchParams()
+  const requestedView=params.get('posts')
+  const clubView = communityId && requestedView==='review' && canReview ? 'review' : communityId && requestedView==='mine' && canPost ? 'mine' : communityId && requestedView==='saved' ? 'saved' : 'published'
+  const location=useLocation()
+  const scrolledLocation=useRef<string|null>(null)
+  const [pagination,setPagination]=useState({view:clubView,page:1})
+  const page=pagination.view===clubView?pagination.page:1
+  function setPage(value:number|((previous:number)=>number)){setPagination(previous=>({view:clubView,page:typeof value==='function'?value(previous.view===clubView?previous.page:1):value}))}
+  useEffect(()=>{setPagination({view:clubView,page:1})},[clubView])
+  useEffect(()=>{if(communityId&&clubView==='review'&&!loading&&location.hash==='#club-posts'&&scrolledLocation.current!==location.key){scrolledLocation.current=location.key;document.getElementById('club-posts')?.scrollIntoView({block:'start'})}},[communityId,clubView,loading,location.hash,location.key])
+  function setClubView(view:'published'|'saved'|'mine'|'review') {
+    if(!communityId)return
+    const next=new URLSearchParams(params)
+    if(view==='published')next.delete('posts');else next.set('posts',view)
+    setParams(next,{replace:true,preventScrollReset:true})
+  }
   const savedOnly=saved||Boolean(communityId&&clubView==='saved')
-  const load=useCallback(async()=>{const current=++requestId.current;setLoading(true);setError('');if(page===1)setRows([]);try{const query=new URLSearchParams({search,page:String(page)});if(communityId)query.set('communityId',communityId);if(authorId)query.set('authorId',authorId);if(savedOnly)query.set('saved','1');if(following)query.set('following','1');if(communityId&&clubView==='mine')query.set('submissions','1');if(communityId&&clubView==='review')query.set('review','1');const data=await api<{posts:RichPost[];hasMore:boolean}>(`/api/posts?${query}`);if(current!==requestId.current)return;setRows(prev=>page===1?data.posts:[...prev,...data.posts.filter(post=>!prev.some(old=>old.id===post.id))]);setMore(data.hasMore)}catch(err){if(current===requestId.current)setError(getErrorMessage(err))}finally{if(current===requestId.current)setLoading(false)}},[search,page,communityId,authorId,savedOnly,following,clubView,user?.id])
+  const load=useCallback(async(keepRows=false)=>{const current=++requestId.current;setLoading(true);setError('');if(page===1&&!keepRows)setRows([]);try{const query=new URLSearchParams({search,page:String(page)});if(communityId)query.set('communityId',communityId);if(authorId)query.set('authorId',authorId);if(savedOnly)query.set('saved','1');if(following)query.set('following','1');if(communityId&&clubView==='mine')query.set('submissions','1');if(communityId&&clubView==='review')query.set('review','1');const data=await api<{posts:RichPost[];hasMore:boolean}>(`/api/posts?${query}`);if(current!==requestId.current)return;setRows(prev=>page===1?data.posts:[...prev,...data.posts.filter(post=>!prev.some(old=>old.id===post.id))]);setMore(data.hasMore)}catch(err){if(current===requestId.current)setError(getErrorMessage(err))}finally{if(current===requestId.current)setLoading(false)}},[search,page,communityId,authorId,savedOnly,following,clubView,user?.id])
   useEffect(()=>{void load();return()=>{requestId.current++}},[load])
-  return <div className="mc-feed">
+  useRealtimeEvent('notification',()=>{if(communityId&&canReview&&clubView==='review')void load(true)})
+  return <div className="mc-feed" id={communityId?'club-posts':undefined}>
     <div className="mc-feed-toolbar">
       {!authorId&&<div className="mc-feed-tabs" role="group" aria-label={p('Лента')}>
         <button type="button" aria-pressed={!following&&(!communityId||clubView==='published')} onClick={()=>{setFollowing(false);setClubView('published');setPage(1)}}>{p('Все')}</button>

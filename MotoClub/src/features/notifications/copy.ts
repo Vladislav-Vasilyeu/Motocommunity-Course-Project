@@ -1,5 +1,6 @@
 import { getLocale } from '../../shared/i18n'
 const en: Record<string, string> = {
+  'Публикация клуба ожидает проверки': 'Club post awaiting review',
   'Очистить':'Clear', 'Очистить историю уведомлений? Сообщения и заявки останутся.':'Clear notification history? Messages and requests will be kept.',
   'Показать ещё': 'Load more',
   'Уведомления': 'Notifications', 'Прочитать все': 'Mark all read', 'Прочитано': 'Read',
@@ -19,4 +20,5 @@ export const noticeTitles: Record<string, string> = {
   NEW_MESSAGE: 'Новое сообщение', GROUP_MESSAGE: 'Сообщение в группе',
   COMMUNITY_JOIN_REQUEST: 'Заявка на вступление в клуб', COMMUNITY_JOIN_ACCEPTED: 'Заявка в клуб принята',
   COMMUNITY_JOIN_DECLINED: 'Заявка в клуб отклонена',
+  COMMUNITY_POST_REVIEW: 'Публикация клуба ожидает проверки',
 }
