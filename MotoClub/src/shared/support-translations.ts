@@ -1,4 +1,5 @@
 export const supportTranslations: Record<string,string> = {
+ 'Войдите, чтобы увидеть сохранённые публикации.':'Sign in to see saved posts.',
  'Подтвердить действие':'Confirm action',
  'Клуб с таким названием уже существует':'A club with this name already exists',
  'Укажите причину отклонения от 3 до 1000 символов':'Give a rejection reason in 3 to 1000 characters',

@@ -7,7 +7,7 @@ import { useAuth } from '../features/auth/AuthProvider'
 import { useLocale } from '../shared/i18n'
 import { api, getErrorMessage } from '../shared/api'
 import type { User } from '../shared/types'
-import { EmptyState, ErrorState, LoadingState, PageTitle } from '../shared/ui'
+import { ErrorState, LoadingState, PageTitle, SignInRequired } from '../shared/ui'
 import { useDebouncedValue, usePageResource } from './usePageResource'
 import ReportButton from '../features/reports/ReportButton'
 import Avatar from '../shared/Avatar'
@@ -25,7 +25,7 @@ export default function FriendsPage(){
  if(authLoading)return <LoadingState/>
  const data=connections.data
  function person(u:User,buttons:React.ReactNode){return <article className="panel person-card mc-compact-person" key={u.id}><Link to={`/users/${u.id}`} aria-label={u.displayName}><Avatar name={u.displayName} url={u.profile?.avatarUrl}/></Link><div className="mc-person-copy"><strong><Link to={`/users/${u.id}`}>{u.displayName}</Link></strong><small>{u.profile?.city||t('Райдер MotoClub')}</small></div><div className="card-actions">{buttons}<Link className="button button-secondary" to={`/messages/${u.id}`}>{t('Написать')}</Link><ReportButton targetType="USER" targetId={u.id}/></div></article>}
- return <div className="mc-account-page mc-connections-page"><PageTitle eyebrow={t('Люди сообщества')} title={t('Друзья и подписки')} description={t('Находите райдеров и управляйте своим кругом общения.')}/>{!user?<EmptyState title={t('Войдите в аккаунт')} description={t('Войдите, чтобы управлять контактами.')} action={<Link className="button button-primary" to="/login">{t('Войти')}</Link>}/>:<>
+ return <div className="mc-account-page mc-connections-page"><PageTitle eyebrow={t('Люди сообщества')} title={t('Друзья и подписки')} description={t('Находите райдеров и управляйте своим кругом общения.')}/>{!user?<SignInRequired description="Войдите, чтобы управлять контактами."/>:<>
  {error&&<ErrorState message={error}/ >}{connections.error&&<ErrorState message={connections.error} onRetry={connections.reload}/>}
  <div className="personal-filters">{[['friends','Друзья'],['requests','Заявки'],['following','Подписки'],['followers','Подписчики']].map(([id,label])=><button className="category-chip" aria-pressed={tab===id} key={id} onClick={()=>setTab(id)}>{t(label)} {data&&id!=='requests'?data[id as 'friends'|'following'|'followers'].length:''}</button>)}</div>
  {connections.loading?<LoadingState/>:data&&<>
