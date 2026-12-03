@@ -1,1 +1,26 @@
 .club-stack{display:grid;gap:20px}.club-section{padding:24px}.club-section h2{margin-top:0}.club-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.club-actions button,.club-actions select,.club-section summary{min-height:44px}.club-members{list-style:none;padding:0;display:grid;gap:12px}.club-members li{padding:12px 0;border-bottom:1px solid var(--border);display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}.club-preserve{white-space:pre-wrap;overflow-wrap:anywhere}.club-section textarea{min-height:100px}.club-event{border-top:1px solid var(--border);padding-top:18px;margin-top:18px}.club-status{font-size:.85rem;opacity:.75}.admin-user{display:grid;gap:12px}.admin-user input{max-width:100%}@media(max-width:600px){.club-section{padding:16px}.club-actions>*{flex:1 1 auto}.club-section .form-grid{grid-template-columns:1fr}.club-section .field-wide{grid-column:1}}
+
+/* Club detail spacing stays local to this page, including its shared states. */
+.club-stack { gap:24px; min-width:0; }
+.club-stack > section.club-section { display:flex; flex-direction:column; align-items:flex-start; gap:16px; }
+.club-stack > .club-section { min-width:0; }
+.club-stack .club-section > :is(h2,p,.page-title,.state-panel,.club-members) { margin:0; }
+.club-stack .club-section > :is(.page-title,.state-panel,.club-members,.club-event) { width:100%; min-width:0; }
+.club-stack .page-title > div:first-child { display:grid; gap:16px; min-width:0; }
+.club-stack .page-title :is(.eyebrow,h1,.page-description) { margin:0; overflow-wrap:anywhere; }
+.club-stack .club-actions { gap:16px; }
+.club-stack .club-actions > p { margin:0; }
+.club-stack > section.club-header { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:start; gap:24px; }
+.club-stack .club-header > .club-actions { grid-column:1 / -1; }
+.club-stack .club-section-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; width:100%; }
+.club-stack .club-section-heading > h2 { margin:0; }
+.club-stack > section.club-events { gap:24px; }
+.club-stack details.club-section[open] > .club-members { margin-top:16px; }
+.club-stack .club-event { display:grid; gap:16px; margin:0; padding-top:24px; }
+.club-stack .club-event > :is(h3,p) { margin:0; overflow-wrap:anywhere; }
+@media(max-width:600px) {
+  .club-stack { gap:16px; }
+  .club-stack > section.club-header { grid-template-columns:minmax(0,1fr); gap:16px; }
+  .club-stack .club-actions { width:100%; }
+  .club-stack .club-actions > .button { white-space:normal; text-align:center; }
+}

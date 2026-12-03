@@ -1,11 +1,22 @@
 import { Router, type ErrorRequestHandler } from 'express';
 import { prisma } from '../db/client.js';
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
+import { listCommunities } from '../services/community-list.service.js';
 import { access, managed, CommunityError, saveClub, eventInput, publicUser, applyToCommunity, withdrawMembership, reviewApplication } from '../services/communities-complete.service.js';
 export const communitiesCompleteRouter=Router();
 const r=communitiesCompleteRouter;
 const param=(value:unknown)=>String(value);
-r.get('/api/communities', optionalAuth, async (q,s)=>{const search=typeof(q.query.q??q.query.search)==='string'?String(q.query.q??q.query.search).trim().slice(0,100):'';const limit=Math.min(200,Math.max(1,Number(q.query.limit)||100)),offset=Math.max(0,Number(q.query.offset)||0);s.json({communities:await prisma.community.findMany({where:search?{OR:[{name:{contains:search,mode:'insensitive'}},{city:{contains:search,mode:'insensitive'}},{description:{contains:search,mode:'insensitive'}}]}:{},orderBy:{createdAt:'desc'},take:Math.floor(limit),skip:Math.floor(offset),include:{_count:{select:{members:{where:{status:'ACTIVE'}},posts:true}}}})});});
+r.get('/api/communities', optionalAuth, async (q,s)=>{
+ const search=typeof(q.query.q??q.query.search)==='string'?String(q.query.q??q.query.search).trim().slice(0,100):'';
+ const number=(value:unknown,fallback:number)=>Number.isFinite(Number(value))?Number(value):fallback;
+ const limit=Math.floor(Math.min(200,Math.max(1,number(q.query.limit,100)||100))),offset=Math.floor(Math.max(0,number(q.query.offset,0)));
+ const scope=q.query.scope;
+ if(scope!==undefined&&scope!=='all'){
+  if(scope!=='owned'&&scope!=='joined'&&scope!=='discover')throw new CommunityError(400,'INVALID_INPUT','Неизвестный список клубов');
+  s.json(await listCommunities(scope,q.userId,search,limit,offset));return;
+ }
+ s.json({communities:await prisma.community.findMany({where:search?{OR:[{name:{contains:search,mode:'insensitive'}},{city:{contains:search,mode:'insensitive'}},{description:{contains:search,mode:'insensitive'}}]}:{},orderBy:{createdAt:'desc'},take:limit,skip:offset,include:{_count:{select:{members:{where:{status:'ACTIVE',user:{role:{not:'ADMIN'}}}},posts:true}}}})});
+});
 r.post('/api/communities',requireAuth,async(q,s)=>{const community=await saveClub(q.userId!,q.body??{});s.status(201).json({community});});
 r.get('/api/communities/:id',optionalAuth,async(q,s)=>{const {member,...detail}=await access(prisma,param(q.params.id),q.userId);s.json({...detail,membershipRole:detail.isOwner?'OWNER':member?.status==='ACTIVE'?member.role:null});});
 r.patch('/api/communities/:id',requireAuth,async(q,s)=>{const id=param(q.params.id);s.json({community:await saveClub(q.userId!,q.body??{},id)});});
