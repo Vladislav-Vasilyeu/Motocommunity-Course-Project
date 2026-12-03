@@ -2,13 +2,13 @@
 .mc-rider-search > div { position:relative; }
 .mc-rider-search svg { position:absolute; left:12px; top:50%; transform:translateY(-50%); pointer-events:none; }
 .mc-rider-search input { display:block; width:100%; min-width:0; min-height:44px; padding-left:40px; }
-.mc-connections-page .mc-people-list { padding:0 16px; }
-.mc-connections-page .mc-compact-person { display:grid; grid-template-columns:36px minmax(0,1fr); align-items:center; gap:8px 12px; padding:12px 0; }
+.mc-connections-page .mc-people-list { padding:0 16px; container:people-list / inline-size; }
+.mc-connections-page .person-card.mc-compact-person { display:grid; grid-template-columns:36px minmax(0,1fr); align-items:center; gap:8px 12px; padding:12px 0; }
 .mc-person-copy { display:grid; gap:4px; min-width:0; }
 .mc-person-copy strong { font-size:14px; overflow-wrap:anywhere; }
 .mc-person-copy small { color:var(--text-muted); font-size:12px; }
-.mc-connections-page .mc-compact-person .card-actions { grid-column:2; width:auto; margin:0; gap:4px 6px; }
-.mc-connections-page .mc-compact-person .button { padding:0 9px; font-size:12px; }
+.mc-connections-page .person-card.mc-compact-person .card-actions { grid-column:1 / -1; display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; width:100%; min-width:0; margin:0; gap:4px 6px; }
+.mc-connections-page .person-card.mc-compact-person .button { min-height:44px; max-width:100%; padding:0 9px; font-size:12px; white-space:normal; overflow-wrap:anywhere; text-align:center; }
 .mc-garage-page .mc-vehicle-grid { gap:16px; align-items:start; }
 .mc-garage-page .mc-vehicle-art { height:130px; }
 .mc-garage-page .mc-vehicle-art svg { width:80px; height:65px; }
@@ -33,12 +33,11 @@
 .mc-listing-card .mc-favorite-button { flex:none; width:44px; padding:0; }
 .mc-listing-card .mc-favorite-button[aria-pressed="true"] { color:var(--link); background:var(--surface-raised); border-color:var(--link); }
 .mc-listing-card .mc-favorite-button[aria-pressed="true"] svg { fill:currentColor; }
-@media (min-width:1100px) {
-  .mc-connections-page .mc-compact-person { grid-template-columns:36px minmax(130px,1fr) minmax(0,2fr); }
-  .mc-connections-page .mc-compact-person .card-actions { grid-column:3; justify-content:flex-end; }
+@container people-list (min-width:640px) {
+  .mc-connections-page .person-card.mc-compact-person { grid-template-columns:36px minmax(0,1fr) auto; }
+  .mc-connections-page .person-card.mc-compact-person .card-actions { grid-column:3; grid-row:1; width:auto; max-width:460px; }
 }
 @media (max-width:400px) {
-  .mc-connections-page .mc-compact-person .card-actions { grid-column:1 / -1; }
   .mc-listing-card .mc-listing-actions { gap:4px; }
   .mc-listing-card .mc-listing-actions .button { padding:0 8px; }
 }

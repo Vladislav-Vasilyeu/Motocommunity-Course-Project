@@ -7,6 +7,7 @@ import { useRealtimeEvent } from '../realtime/useRealtimeEvent'
 import { api, getErrorMessage } from '../../shared/api'
 import { getIntlLocale, useLocale } from '../../shared/i18n'
 import Icon from '../../shared/Icon'
+import Avatar from '../../shared/Avatar'
 import { noticeText as c, noticeTitles } from './copy'
 import './notifications.css'
 
@@ -131,10 +132,13 @@ export default function NotificationCenter() {
   }
   return <div className="mc-notice-center" ref={wrapper}>
     <button ref={bell} className="mc-header-control" aria-label={c('Уведомления')} aria-expanded={open} aria-controls="notification-panel" onClick={() => setOpen(value => !value)}><Icon name="bell"/>{Boolean(data?.unreadCount) && <span className="count-badge">{data!.unreadCount > 99 ? '99+' : data!.unreadCount}</span>}</button>
-    {open && <section ref={panel} tabIndex={-1} id="notification-panel" className="mc-notice-panel" aria-label={c('Уведомления')}><div className="mc-notice-heading"><h2>{c('Уведомления')}</h2><button className="mc-notice-close" aria-label={c('Закрыть')} onClick={() => { setOpen(false); bell.current?.focus() }}>×</button></div><button disabled={busy || !data?.unreadCount} onClick={() => void mark()}>{c('Прочитать все')}</button>
+    {open && <section ref={panel} tabIndex={-1} id="notification-panel" className="mc-notice-panel" aria-label={c('Уведомления')}><div className="mc-notice-heading"><h2>{c('Уведомления')}</h2><button className="mc-notice-read-all" disabled={busy || !data?.unreadCount} onClick={() => void mark()}>{c('Прочитать все')}</button><button className="mc-notice-close" aria-label={c('Закрыть')} onClick={() => { setOpen(false); bell.current?.focus() }}>×</button></div>
       {loading && <p role="status">{c('Загружаем…')}</p>}{error && <div role="alert"><p>{error}</p><button onClick={reload}>{c('Повторить')}</button></div>}
       {!loading && !error && !data?.notifications.length && <p>{c('Пока нет уведомлений')}</p>}
-      <ul>{data?.notifications.slice(0, noticeLimit).map(notice => <li key={notice.id} className={notice.readAt ? '' : 'mc-notice-unread'}><Link to={notice.link} onClick={() => { void mark(notice.id); setOpen(false) }}><strong>{title(notice)}</strong><span className="mc-notice-actor">{notice.actor?.displayName}</span>{notice.preview && <span className="mc-notice-preview">{notice.preview}</span>}<time dateTime={notice.createdAt}>{new Date(notice.createdAt).toLocaleString(getIntlLocale(), { dateStyle: 'short', timeStyle: 'short' })}</time></Link>{!notice.readAt && <button disabled={busy} onClick={() => void mark(notice.id)}>{c('Отметить прочитанным')}</button>}</li>)}</ul>
+      <ul>{data?.notifications.slice(0, noticeLimit).map(notice => <li key={notice.id} className={notice.readAt ? '' : 'mc-notice-unread'}><Link to={notice.link} onClick={() => { void mark(notice.id); setOpen(false) }}>
+        {notice.actor ? <Avatar name={notice.actor.displayName} className="mc-notice-avatar"/> : <span className="mc-notice-avatar mc-notice-system" aria-hidden="true"><Icon name="bell" size={18}/></span>}
+        <span className="mc-notice-copy"><span className="mc-notice-item-heading"><strong>{title(notice)}</strong><time dateTime={notice.createdAt}>{new Date(notice.createdAt).toLocaleString(getIntlLocale(), { dateStyle: 'short', timeStyle: 'short' })}</time></span>{notice.actor && <span className="mc-notice-actor">{notice.actor.displayName}</span>}{notice.preview && <span className="mc-notice-preview">{notice.preview}</span>}</span>
+      </Link>{!notice.readAt && <button className="mc-notice-mark" disabled={busy} title={c('Отметить прочитанным')} aria-label={c('Отметить прочитанным')} onClick={() => void mark(notice.id)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>}</li>)}</ul>
       {Boolean(data && data.notifications.length > noticeLimit) && <button onClick={() => setNoticeLimit(value => value + 50)}>{c('Показать ещё')}</button>}
     </section>}
     {createPortal(<div className="mc-notice-toasts" role="region" aria-label={c('Уведомления')}>{toasts.slice(0, 3).map(notice => <Toast key={notice.id} notice={notice} dismiss={() => setToasts(previous => previous.filter(item => item.id !== notice.id))} mark={() => void mark(notice.id)}/>)}</div>, document.body)}
