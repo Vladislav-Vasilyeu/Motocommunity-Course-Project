@@ -20,7 +20,7 @@
 .mc-garage-page .mc-vehicle-copy .card-actions .button { padding:0 9px; font-size:12px; }
 .mc-garage-page .mc-vehicle-card > .mc-media-gallery, .mc-listing-card > .mc-media-gallery { margin:0; grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr)); gap:4px; }
 .mc-garage-page .mc-vehicle-card > .mc-media-gallery figure, .mc-listing-card > .mc-media-gallery figure { border-radius:0; }
-.mc-garage-page .mc-vehicle-card > .mc-media-gallery :is(img,video) { width:100%; height:150px; object-fit:cover; }
+.mc-garage-page .mc-vehicle-card > .mc-media-gallery :is(img,video) { display:block; width:100%; height:auto; max-height:none; object-fit:contain; }
 .mc-listing-card > .mc-media-gallery :is(img,video) { width:100%; height:170px; object-fit:cover; }
 .mc-listing-card .mc-card-body { padding:16px; }
 .mc-listing-card .mc-card-body h2 { margin:8px 0; font-size:19px; }
