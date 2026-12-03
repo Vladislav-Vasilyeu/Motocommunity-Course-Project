@@ -22,7 +22,6 @@ const mainLinks = [
 const personalLinks = [
   { to: '/saved', label: 'Сохранённые публикации', icon: 'bookmark' },
   { to: '/garage', label: 'Мой гараж', icon: 'bike' },
-  { to: '/market?favorites=1', label: 'Избранное', icon: 'star' },
   { to: '/friends', label: 'Друзья', icon: 'users' },
   { to: '/travel', label: 'Мотопутешествия', icon: 'route' },
   { to: '/reports', label: 'Мои жалобы', icon: 'flag' },
