@@ -12,3 +12,4 @@
   .mc-travel-tabs { gap:2px;padding:4px; }
   .mc-travel-tabs a { flex-direction:column;gap:5px;font-size:11px;padding:9px 3px;min-height:62px;text-align:center; }
 }
+.mc-trip-create { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:20px; }
