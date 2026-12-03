@@ -88,7 +88,7 @@ export async function editPlace(id: string, userId: string, role: string | undef
 
 export async function getListing(id: string, userId?: string) {
   const listing = await prisma.listing.findFirst({
-    where: { id, OR: [{ status: 'ACTIVE', seller: { isBlocked: false } }, ...(userId ? [{ sellerId: userId }] : [])] },
+    where: { id, seller: { role: { not: 'ADMIN' } }, OR: [{ status: 'ACTIVE', seller: { isBlocked: false } }, ...(userId ? [{ sellerId: userId }] : [])] },
     include: { seller: { select: sellerSummary }, media: { select: mediaSelect, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }, favorites: { where: { userId: userId ?? '' }, select: { userId: true } } },
   });
   if (!listing) throw missing('Объявление не найдено');

@@ -1,3 +1,5 @@
+import { supportRouter } from './routes/support.js';
+import { optionalAuth } from './middleware/auth.js';
 import { passwordResetRouter } from "./routes/password-reset.js";
 import express from "express";
 import cors from "cors";
@@ -25,6 +27,15 @@ export function createApp() {
 
   app.use(cors({ origin: process.env.CLIENT_ORIGIN ?? "http://localhost:5173", credentials: true }));
   app.use(express.json({ limit: "64kb" }));
+  app.use('/api', optionalAuth, (request, response, next) => {
+    const serviceRoute = /^\/(?:auth|admin|moderation|reports|support)(?:\/|$)/.test(request.path) || ['/profile/password','/profile/email'].includes(request.path)
+    if (request.userRole === 'ADMIN' && !serviceRoute) {
+      response.status(403).json({error:{code:'ADMIN_WORKSPACE_ONLY',message:'Служебная учётная запись используется только для администрирования'}});return
+    }
+    next()
+  });
+  app.use(supportRouter);
+
   app.use(authRouter);
   app.use(passwordResetRouter);
   app.use(googleAuthRouter);

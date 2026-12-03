@@ -1,7 +1,8 @@
 import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, type TextareaHTMLAttributes } from 'react'
 
 /** Grows with native and controlled input, preserving the form's minimum/max height. */
-const AutoTextarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function AutoTextarea({ onInput, style, ...props }, forwardedRef) {
+type AutoTextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & { submitOnEnter?: boolean }
+const AutoTextarea = forwardRef<HTMLTextAreaElement, AutoTextareaProps>(function AutoTextarea({ onInput, onKeyDown, submitOnEnter = false, style, ...props }, forwardedRef) {
   const element = useRef<HTMLTextAreaElement>(null)
   useImperativeHandle(forwardedRef, () => element.current!, [])
 
@@ -51,7 +52,15 @@ const AutoTextarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTML
     }
   }, [])
 
-  return <textarea {...props} ref={element} style={{ ...style, resize: 'none' }} onInput={event => { onInput?.(event); fit() }}/>
+  return <textarea {...props} ref={element} style={{ ...style, resize: 'none' }} onInput={event => { onInput?.(event); fit() }} onKeyDown={event => {
+    onKeyDown?.(event)
+    if (!submitOnEnter || event.defaultPrevented || event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
+    event.preventDefault()
+    const form = event.currentTarget.form
+    const submitter = form && Array.from(form.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button:not([type]),button[type="submit"],input[type="submit"]')).find(button => !button.disabled)
+    if (form && submitter) form.requestSubmit(submitter)
+  }}/>
+
 })
 
 export default AutoTextarea

@@ -106,11 +106,14 @@ model User {
   dialogsB               Dialog[]          @relation("DialogUserB")
   messagesSent           Message[]         @relation("MessageSender")
   messagesReceived       Message[]         @relation("MessageRecipient")
+  supportAppeals         SupportAppeal[] @relation("AppealUser")
+  supportReplies         SupportAppeal[] @relation("AppealReviewer")
   reportsSubmitted       Report[]          @relation("ReportReporter")
   reportsReviewed        Report[]          @relation("ReportReviewer")
 }
 
 enum ReportTargetType {
+  COMMENT
   USER
   POST
   LISTING
@@ -582,4 +585,21 @@ model PasswordResetToken {
   createdAt DateTime @default(now())
   @@index([userId])
   @@index([expiresAt])
+}
+
+model SupportAppeal {
+  id          String   @id @default(uuid())
+  userId      String
+  message     String
+  blockReason String
+  status      String   @default("OPEN")
+  reply       String   @default("")
+  reviewerId  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation("AppealUser", fields: [userId], references: [id], onDelete: Cascade)
+  reviewer    User?    @relation("AppealReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
 }

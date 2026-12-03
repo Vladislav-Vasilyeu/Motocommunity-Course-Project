@@ -1,3 +1,4 @@
+import { clearSupportSession, issueSupportSession } from '../lib/support-auth.js';
 import { Router } from "express";
 import { prisma } from "../db/client.js";
 import { createSessionToken, hashPassword, sessionCookieOptions, verifyPassword } from "../lib/auth.js";
@@ -41,6 +42,7 @@ authRouter.post("/api/auth/register", async (request, response, next) => {
       },
       select: { id: true, email: true, displayName: true, role: true, profile: true, sessionVersion: true },
     });
+    clearSupportSession(response);
     response.cookie("motoclub_session", createSessionToken(user.id, user.role, user.sessionVersion), sessionCookieOptions());
     const { sessionVersion: _version, ...publicUser } = user;
     response.status(201).json({ user: publicUser });
@@ -62,7 +64,8 @@ authRouter.post("/api/auth/login", async (request, response, next) => {
       response.status(401).json({ error: { code: "INVALID_CREDENTIALS", message: "Неверный email или пароль" } });
       return;
     }
-    if (user.isBlocked) { response.status(403).json({ error: { code: "USER_BLOCKED", message: "Аккаунт заблокирован администратором" } }); return; }
+    if (user.isBlocked) { issueSupportSession(response,user.id,user.sessionVersion); response.status(403).json({ error: { code: "USER_BLOCKED", message: "Аккаунт заблокирован администратором" } }); return; }
+    clearSupportSession(response);
     response.cookie("motoclub_session", createSessionToken(user.id, user.role, user.sessionVersion), sessionCookieOptions());
     response.json({ user: { id: user.id, email: user.email, displayName: user.displayName, role: user.role, profile: user.profile } });
   } catch (error) {
@@ -71,6 +74,7 @@ authRouter.post("/api/auth/login", async (request, response, next) => {
 });
 
 authRouter.post("/api/auth/logout", (_request, response) => {
+  clearSupportSession(response);
   const options = sessionCookieOptions();
   response.clearCookie("motoclub_session", { httpOnly: options.httpOnly, secure: options.secure, sameSite: options.sameSite, path: options.path });
   response.status(204).end();

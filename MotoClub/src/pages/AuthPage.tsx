@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import googleLogo from '../assets/google-g.svg'
 import { useAuth } from '../features/auth/AuthProvider'
-import { API_URL, api, getErrorMessage } from '../shared/api'
+import { API_URL, ApiError, api, getErrorMessage } from '../shared/api'
 import { formObject } from '../shared/types'
 import { PageTitle } from '../shared/ui'
 import './AuthPage.css'
@@ -65,6 +65,7 @@ export default function AuthPage() {
       else await signIn(String(data.email), String(data.password))
       navigate(pendingGoogleLink.current ? '/settings?connectGoogle=1' : '/')
     } catch (err) {
+      if (err instanceof ApiError && err.code === 'USER_BLOCKED') { navigate('/blocked', { replace: true }); return }
       setError(getErrorMessage(err))
     } finally {
       setBusy(false)

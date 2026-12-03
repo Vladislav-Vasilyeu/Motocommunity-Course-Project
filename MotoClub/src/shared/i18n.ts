@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
-import { en } from './translations'
+import { en as baseEn } from './translations'
+import { supportTranslations } from './support-translations'
+const en = { ...baseEn, ...supportTranslations }
 const sourceKeys = new Map(Object.entries(en).map(([key, value]) => [value, key]))
 
 export const locales = [

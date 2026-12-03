@@ -9,6 +9,7 @@ export function listingFilters(query: Record<string, unknown>): Prisma.ListingWh
   const category = text(query.category);
   const city = text(query.city);
   return {
+    seller: { role: { not: 'ADMIN' }, isBlocked: false },
     ...(category ? { category } : {}),
     ...(city ? { city: { contains: city, mode: "insensitive" } } : {}),
     ...(q ? { OR: [
@@ -20,7 +21,7 @@ export function listingFilters(query: Record<string, unknown>): Prisma.ListingWh
 
 export async function listFavoriteListings(userId: string, filters: Prisma.ListingWhereInput) {
   const favorites = await prisma.listingFavorite.findMany({
-    where: { userId, listing: filters },
+    where: { userId, listing: { AND: [filters, { seller: { role: { not: 'ADMIN' }, isBlocked: false } }] } },
     orderBy: [{ createdAt: "desc" }, { listingId: "desc" }],
     select: { listing: { include: { seller: { select: sellerSummary } } } },
   });
@@ -29,7 +30,7 @@ export async function listFavoriteListings(userId: string, filters: Prisma.Listi
 
 export async function addFavoriteListing(userId: string, listingId: string) {
   try {
-    const listing = await prisma.listing.findUnique({ where: { id: listingId, status: "ACTIVE" }, select: { id: true } });
+    const listing = await prisma.listing.findFirst({ where: { id: listingId, status: "ACTIVE", seller: { role: { not: 'ADMIN' }, isBlocked: false } }, select: { id: true } });
     if (!listing) return false;
     await prisma.listingFavorite.createMany({ data: { userId, listingId }, skipDuplicates: true });
     return true;

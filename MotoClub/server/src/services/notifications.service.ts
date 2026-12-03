@@ -29,7 +29,7 @@ export function createNotification(tx: Prisma.TransactionClient, type: Notificat
 
 export async function listNotifications(recipientId: string) {
   const notifications = await prisma.notification.findMany({
-    where: { recipientId },
+    where: { recipientId, actor:{role:{not:'ADMIN'}} },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select,
   });
@@ -39,7 +39,7 @@ export async function listNotifications(recipientId: string) {
 export async function readNotification(recipientId: string, id: string) {
   const notification = await prisma.$transaction(async (tx) => {
     await tx.notification.updateMany({ where: { id, recipientId, readAt: null }, data: { readAt: new Date() } });
-    return tx.notification.findUnique({ where: { id, recipientId }, select });
+    return tx.notification.findFirst({ where: { id, recipientId, actor:{role:{not:'ADMIN'}} }, select });
   });
   await publishNotifications(recipientId);
   return notification && serialize(notification);

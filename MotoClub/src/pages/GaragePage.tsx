@@ -1,6 +1,7 @@
 import { MediaGallery } from '../features/media/MediaUploader'
 import Icon from '../shared/Icon'
 import './reference-account.css'
+import './compact-cards.css'
 import { t, useLocale, getIntlLocale } from '../shared/i18n'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'

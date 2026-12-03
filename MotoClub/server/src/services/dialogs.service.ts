@@ -15,7 +15,7 @@ function dialogPair(first: string, second: string) {
 
 export async function listDialogs(userId: string) {
   const dialogs = await prisma.dialog.findMany({
-    where: { OR: [{ userAId: userId }, { userBId: userId }] },
+    where: { OR: [{ userAId: userId }, { userBId: userId }], userA: { role: { not: "ADMIN" } }, userB: { role: { not: "ADMIN" } } },
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
     include: {
       userA: { select: userSummary },
@@ -32,7 +32,7 @@ export async function listDialogs(userId: string) {
 export async function getDialogHistory(userId: string, peerId: string, cursor?: string) {
   const pair = dialogPair(userId, peerId);
   const [user, dialog] = await Promise.all([
-    prisma.user.findUnique({ where: { id: peerId }, select: userSummary }),
+    prisma.user.findFirst({ where: { id: peerId, role: { not: "ADMIN" } }, select: userSummary }),
     prisma.dialog.findUnique({ where: { userAId_userBId: pair }, select: { id: true } }),
   ]);
   if (!user) return { status: "missing-user" as const };

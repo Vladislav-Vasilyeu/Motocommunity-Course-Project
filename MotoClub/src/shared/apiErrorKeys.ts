@@ -1,4 +1,8 @@
 export const apiErrorKeys: Record<string, string> = {
+ ADMIN_OWNERSHIP_TRANSFER_REQUIRED:'Сначала передайте владение клубами и группами другому пользователю',
+
+ ADMIN_WORKSPACE_ONLY:'Служебная учётная запись используется только для администрирования',
+
   PASSWORD_RESET_UNAVAILABLE: 'Восстановление пароля временно недоступно. Попробуйте позже.',
   RESET_RATE_LIMITED: 'Слишком много запросов. Попробуйте через 15 минут.',
   PASSWORD_MISMATCH: 'Пароли не совпадают',

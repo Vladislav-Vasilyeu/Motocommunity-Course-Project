@@ -1,0 +1,25 @@
+export const supportTranslations: Record<string,string> = {
+ 'Первая страница':'First page', 'Последняя страница':'Last page',
+ 'Поиск обращений':'Search appeals', 'Имя, email или текст обращения':'Name, email or appeal text',
+ 'На странице':'Per page', 'Страницы обращений':'Appeal pages',
+ 'Страница {page} из {pages}. Всего: {total}':'Page {page} of {pages}. Total: {total}',
+
+ 'Аккаунт заблокирован':'Account blocked',
+ 'Обратитесь в поддержку, чтобы обжаловать блокировку.':'Contact support to appeal your account block.',
+ 'Войдите снова, чтобы подтвердить личность и увидеть причину блокировки.':'Sign in again to verify your identity and view the reason for the block.',
+ 'Причина блокировки':'Reason for blocking', 'Причина не указана':'No reason provided',
+ 'Аккаунт разблокирован':'Account unblocked', 'Вы можете снова войти в аккаунт.':'You can sign in to your account again.',
+ 'Обращение в поддержку':'Support appeal', 'От 10 до 3000 символов. Не более трёх обращений за сутки.':'10 to 3000 characters. Up to three appeals per day.',
+ 'Отправить обращение':'Send appeal', 'Мои обращения':'My appeals', 'Обращений пока нет':'No appeals yet',
+ 'Ожидает ответа':'Awaiting reply', 'Ответ получен':'Answered', 'Ответ поддержки':'Support reply',
+ 'Разблокировать аккаунт':'Unblock account', 'Отправить ответ':'Send reply', 'Обращения в поддержку':'Support appeals',
+ 'Рассмотрите обращение, ответьте пользователю и при необходимости снимите блокировку.':'Review appeals, reply to users and unblock accounts when appropriate.',
+ 'Войдите снова, чтобы обратиться в поддержку':'Sign in again to contact support',
+ 'Обращение должно содержать от 10 до 3000 символов':'An appeal must contain 10 to 3000 characters',
+ 'Аккаунт уже разблокирован. Войдите снова':'Your account has been unblocked. Sign in again',
+ 'Дождитесь ответа на предыдущее обращение':'Wait for a reply to your previous appeal',
+ 'Можно отправить не более трёх обращений за сутки':'You can send up to three appeals per day',
+ 'Ответ должен содержать от 2 до 3000 символов':'A reply must contain 2 to 3000 characters',
+ 'Обращение не найдено':'Appeal not found', 'Требуются права администратора':'Administrator access required',
+ 'Войти в другой аккаунт':'Sign in with another account'
+}

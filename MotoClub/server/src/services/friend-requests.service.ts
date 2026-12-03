@@ -6,8 +6,8 @@ export async function sendFriendRequest(senderId: string, receiverId: string) {
   for (let attempt = 0; ; attempt++) {
     try {
       return await prisma.$transaction(async (tx) => {
-        const receiver = await tx.user.findFirst({ where: { id: receiverId, isBlocked: false }, select: { id: true } });
-        if (!receiver) return { status: "missing-user" as const };
+        const eligible = await tx.user.count({ where: { id: { in: [senderId, receiverId] }, isBlocked: false, role: { not: 'ADMIN' } } });
+        if (eligible !== 2) return { status: "missing-user" as const };
         const [same, reverse, friendship] = await Promise.all([
           tx.friendRequest.findUnique({ where: { senderId_receiverId: { senderId, receiverId } } }),
           tx.friendRequest.findUnique({ where: { senderId_receiverId: { senderId: receiverId, receiverId: senderId } } }),
@@ -38,7 +38,7 @@ export async function sendFriendRequest(senderId: string, receiverId: string) {
 export async function respondToFriendRequest(receiverId: string, id: string, status: "ACCEPTED" | "DECLINED") {
   return prisma.$transaction(async (tx) => {
     const changed = await tx.friendRequest.updateManyAndReturn({
-      where: { id, receiverId, status: "PENDING" },
+      where: { id, receiverId, status: "PENDING", sender: { isBlocked: false, role: { not: "ADMIN" } }, receiver: { isBlocked: false, role: { not: "ADMIN" } } },
       data: { status },
       select: { senderId: true },
     });

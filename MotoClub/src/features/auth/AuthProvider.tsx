@@ -4,6 +4,7 @@ import type { User } from '../../shared/types'
 
 type AuthContextValue = {
   user: User | null
+  blocked: boolean
   loading: boolean
   signIn: (email: string, password: string) => Promise<void>
   signUp: (displayName: string, email: string, password: string) => Promise<void>
@@ -15,9 +16,10 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
+  const [blocked, setBlocked] = useState(false)
   const [loading, setLoading] = useState(true)
   useEffect(() => {
-    const blocked = () => setUser(null)
+    const blocked = () => { setUser(null); setBlocked(true) }
     window.addEventListener('motoclub:blocked', blocked)
     return () => window.removeEventListener('motoclub:blocked', blocked)
   }, [])
@@ -33,13 +35,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthContextValue>(() => ({
     user,
+    blocked,
     loading,
     async signIn(email, password) {
       const result = await api<{ user: User }>('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) })
+      setBlocked(false)
       setUser(result.user)
     },
     async signUp(displayName, email, password) {
       const result = await api<{ user: User }>('/api/auth/register', { method: 'POST', body: JSON.stringify({ displayName, email, password }) })
+      setBlocked(false)
       setUser(result.user)
     },
     updateUser(nextUser) { setUser(nextUser) },
@@ -48,9 +53,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await api('/api/auth/logout', { method: 'POST' })
       } finally {
         setUser(null)
+        setBlocked(false)
       }
     },
-  }), [loading, user])
+  }), [blocked, loading, user])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

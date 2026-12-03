@@ -1,0 +1,46 @@
+.mc-rider-search { display:grid; gap:6px; margin:0 0 14px; color:var(--text-muted); font-size:12px; font-weight:650; }
+.mc-rider-search > div { position:relative; }
+.mc-rider-search svg { position:absolute; left:12px; top:50%; transform:translateY(-50%); pointer-events:none; }
+.mc-rider-search input { display:block; width:100%; min-width:0; min-height:44px; padding-left:40px; }
+.mc-connections-page .mc-people-list { padding:0 16px; }
+.mc-connections-page .mc-compact-person { display:grid; grid-template-columns:36px minmax(0,1fr); align-items:center; gap:8px 12px; padding:12px 0; }
+.mc-person-copy { display:grid; gap:4px; min-width:0; }
+.mc-person-copy strong { font-size:14px; overflow-wrap:anywhere; }
+.mc-person-copy small { color:var(--text-muted); font-size:12px; }
+.mc-connections-page .mc-compact-person .card-actions { grid-column:2; width:auto; margin:0; gap:4px 6px; }
+.mc-connections-page .mc-compact-person .button { padding:0 9px; font-size:12px; }
+.mc-garage-page .mc-vehicle-grid { gap:16px; align-items:start; }
+.mc-garage-page .mc-vehicle-art { height:130px; }
+.mc-garage-page .mc-vehicle-art svg { width:80px; height:65px; }
+.mc-garage-page .mc-vehicle-copy { padding:16px; }
+.mc-garage-page .mc-vehicle-copy h2 { margin:8px 0; font-size:19px; }
+.mc-garage-page .mc-vehicle-copy > p:not(.eyebrow) { margin:8px 0 12px; font-size:13px; }
+.mc-garage-page .mc-vehicle-copy .card-actions { margin:0; gap:4px; align-items:center; }
+.mc-garage-page .mc-vehicle-copy .card-actions > a { flex-basis:auto; }
+.mc-garage-page .mc-vehicle-copy .card-actions .button { padding:0 9px; font-size:12px; }
+.mc-garage-page .mc-vehicle-card > .mc-media-gallery, .mc-listing-card > .mc-media-gallery { margin:0; grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr)); gap:4px; }
+.mc-garage-page .mc-vehicle-card > .mc-media-gallery figure, .mc-listing-card > .mc-media-gallery figure { border-radius:0; }
+.mc-garage-page .mc-vehicle-card > .mc-media-gallery :is(img,video) { width:100%; height:150px; object-fit:cover; }
+.mc-listing-card > .mc-media-gallery :is(img,video) { width:100%; height:170px; object-fit:cover; }
+.mc-listing-card .mc-card-body { padding:16px; }
+.mc-listing-card .mc-card-body h2 { margin:8px 0; font-size:19px; }
+.mc-listing-card .listing-price { margin:10px 0; font-size:21px; }
+.mc-listing-card .mc-listing-art { height:140px; }
+.mc-listing-card .mc-listing-art svg { width:72px; height:65px; }
+.mc-listing-card .mc-card-body > p { margin:10px 0; }
+.mc-listing-card .mc-listing-actions { display:flex; align-items:center; gap:6px; margin:12px 0 0; }
+.mc-listing-card .mc-listing-actions .button { min-height:44px; padding:0 10px; font-size:12px; }
+.mc-listing-card .mc-favorite-button { flex:none; width:44px; padding:0; }
+.mc-listing-card .mc-favorite-button[aria-pressed="true"] { color:var(--link); background:var(--surface-raised); border-color:var(--link); }
+.mc-listing-card .mc-favorite-button[aria-pressed="true"] svg { fill:currentColor; }
+@media (min-width:1100px) {
+  .mc-connections-page .mc-compact-person { grid-template-columns:36px minmax(130px,1fr) minmax(0,2fr); }
+  .mc-connections-page .mc-compact-person .card-actions { grid-column:3; justify-content:flex-end; }
+}
+@media (max-width:400px) {
+  .mc-connections-page .mc-compact-person .card-actions { grid-column:1 / -1; }
+  .mc-listing-card .mc-listing-actions { gap:4px; }
+  .mc-listing-card .mc-listing-actions .button { padding:0 8px; }
+}
+
+.mc-connections-page .mc-person-copy small{margin-left:0;width:auto;min-width:0;overflow-wrap:anywhere}

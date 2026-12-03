@@ -7,7 +7,7 @@ export const tripParticipantsRouter = Router();
 tripParticipantsRouter.get<{ id: string }>("/api/trips/:id", optionalAuth, async (request, response, next) => {
   try {
     const trip = await prisma.trip.findFirst({
-      where: { id: request.params.id, status: "PLANNED" },
+      where: { id: request.params.id, status: "PLANNED",organizer:{isBlocked:false,role:{not:'ADMIN'}} },
       include: {
         organizer: { select: { id: true, displayName: true } },
         waypoints: { orderBy: { sequence: "asc" } },
@@ -26,11 +26,12 @@ tripParticipantsRouter.get<{ id: string }>("/api/trips/:id", optionalAuth, async
 
 tripParticipantsRouter.get<{ id: string }>("/api/trips/:id/participants", async (request, response, next) => {
   try {
-    const trip = await prisma.trip.findUnique({
-      where: { id: request.params.id },
+    const trip = await prisma.trip.findFirst({
+      where: { id: request.params.id,organizer:{isBlocked:false,role:{not:'ADMIN'}} },
       select: {
         organizer: { select: { id: true, displayName: true } },
         participants: {
+          where:{user:{role:{not:'ADMIN'},isBlocked:false}},
           orderBy: [{ joinedAt: "asc" }, { userId: "asc" }],
           select: { joinedAt: true, user: { select: { id: true, displayName: true } } },
         },

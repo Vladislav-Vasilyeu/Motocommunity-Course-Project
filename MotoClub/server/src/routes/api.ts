@@ -315,7 +315,7 @@ apiRouter.post("/api/places", requireAuth, async (request, response, next) => {
 
 apiRouter.get("/api/trips", optionalAuth, async (request, response, next) => {
   try {
-    const trips = await prisma.trip.findMany({ where: { status: "PLANNED" }, orderBy: { startsAt: "asc" }, take, include: { organizer: { select: { id: true, displayName: true } }, waypoints: { orderBy: { sequence: "asc" } }, participants: { where: { userId: request.userId ?? "" }, select: { userId: true } }, _count: { select: { participants: true } } } });
+    const trips = await prisma.trip.findMany({ where: { status: "PLANNED",organizer:{isBlocked:false,role:{not:'ADMIN'}} }, orderBy: { startsAt: "asc" }, take, include: { organizer: { select: { id: true, displayName: true } }, waypoints: { orderBy: { sequence: "asc" } }, participants: { where: { userId: request.userId ?? "" }, select: { userId: true } }, _count: { select: { participants: true } } } });
     response.json({ trips: trips.map(({ participants, ...trip }) => ({ ...trip, isJoined: participants.length > 0 })) });
   }
   catch (error) { next(error); }

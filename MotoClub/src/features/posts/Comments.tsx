@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { api, getErrorMessage } from '../../shared/api'
 import { formatDate } from '../../shared/i18n'
 import AutoTextarea from '../../shared/AutoTextarea'
@@ -10,6 +10,7 @@ import { p } from './copy'
 import type { Comment, RichPost } from './types'
 
 export default function Comments({ post, onCountChange }: { post: RichPost; onCountChange: (delta: number) => void }) {
+  const navigate = useNavigate()
   const { user } = useAuth()
   const [rows, setRows] = useState<Comment[]>([])
   const [page, setPage] = useState(1)
@@ -87,14 +88,15 @@ export default function Comments({ post, onCountChange }: { post: RichPost; onCo
   }
   function renderThread(parent: string | null, depth = 0): ReactNode {
     return (byParent.get(parent) ?? []).map(row => <div className="mc-comment-thread" key={row.id}>
-      <article className="mc-comment" style={{ '--comment-depth': Math.min(depth, 3) } as CSSProperties}>
-        <Link className="mc-comment-avatar" to={`/users/${row.author.id}`} aria-label={row.author.displayName}><Avatar name={row.author.displayName} url={row.author.profile?.avatarUrl}/></Link>
+      <article id={`comment-${row.id}`} className="mc-comment" style={{ '--comment-depth': Math.min(depth, 3) } as CSSProperties}>
+        {row.author.id ? <Link className="mc-comment-avatar" to={`/users/${row.author.id}`} aria-label={row.author.displayName}><Avatar name={row.author.displayName} url={row.author.profile?.avatarUrl}/></Link> : <span className="mc-comment-avatar"><Avatar name={p('Служебная учётная запись')}/></span>}
         <div className="mc-comment-body">
           <div className="mc-comment-heading">
-            <div className="mc-comment-byline"><Link to={`/users/${row.author.id}`}><strong>{row.author.displayName}</strong></Link><time dateTime={row.createdAt}>{formatDate(row.createdAt, { dateStyle: 'medium', timeStyle: 'short' })}</time></div>
-            {!row.deletedAt && user && (user.id === row.authorId || post.canModerate) && <CommentActions disabled={busy || loading}
+            <div className="mc-comment-byline">{row.author.id ? <Link to={`/users/${row.author.id}`}><strong>{row.author.displayName}</strong></Link> : <strong>{p('Служебная учётная запись')}</strong>}<time dateTime={row.createdAt}>{formatDate(row.createdAt, { dateStyle: 'medium', timeStyle: 'short' })}</time></div>
+            {!row.deletedAt && user && <CommentActions disabled={busy || loading}
               onEdit={user.id === row.authorId ? () => { setEditing(row); setReplying(null); setContent(row.content); focusEditor() } : undefined}
-              onDelete={() => void remove(row)}/>}
+              onDelete={user.id === row.authorId || post.canModerate ? () => void remove(row) : undefined}
+              onReport={user.id !== row.authorId ? () => navigate(`/reports?${new URLSearchParams({ targetType: 'COMMENT', targetId: row.id })}`) : undefined}/>}
           </div>
           <p className={row.deletedAt ? 'mc-comment-deleted' : undefined}>{row.deletedAt ? p('Комментарий удалён') : row.content}</p>
           {!row.deletedAt && user && depth < 10 && <button className="button button-quiet mc-comment-reply" type="button" disabled={busy || loading} onClick={() => { setReplying(row); setEditing(null); focusEditor() }}>{p('Ответить')}</button>}
@@ -112,7 +114,7 @@ export default function Comments({ post, onCountChange }: { post: RichPost; onCo
     {more && <button className="button button-quiet" disabled={loading || busy} onClick={() => setPage(value => value + 1)}>{p('Ещё')}</button>}
     {user ? <form className="mc-comment-form" onSubmit={submit}>
       {(replying || editing) && <div className="mc-comment-context" role="status"><span>{editing ? p('Редактировать комментарий') : `${p('Ответ для')} ${replying?.author.displayName}`}</span><button type="button" className="button button-quiet" disabled={busy} onClick={cancel}>{p('Отмена')}</button></div>}
-      <label>{p(editing ? 'Комментарий' : replying ? 'Ваш ответ' : 'Комментарий')}<AutoTextarea ref={field} rows={2} name="content" required maxLength={2000} value={content} disabled={busy} onChange={event => setContent(event.target.value)}/></label>
+      <label>{p(editing ? 'Комментарий' : replying ? 'Ваш ответ' : 'Комментарий')}<AutoTextarea ref={field} submitOnEnter rows={2} name="content" required maxLength={2000} value={content} disabled={busy} onChange={event => setContent(event.target.value)}/></label>
       <div className="card-actions"><button className="button button-primary" disabled={busy || !content.trim()}>{p(editing ? 'Сохранить' : 'Отправить')}</button></div>
     </form> : <Link to="/login">{p('Войти')}</Link>}
   </section>

@@ -1,4 +1,8 @@
 const paths: Record<string, string[]> = {
+  flag: ['M5 22V3', 'M5 3c5-3 9 3 14 0v10c-5 3-9-3-14 0'],
+  gavel: ['m14 3 7 7-4 4-7-7 4-4Z', 'm4 13 7 7-3 3-7-7 3-3Z', 'm8 16 7-7', 'M13 21h9'],
+  dashboard: ['M3 3h7v7H3V3Z', 'M14 3h7v7h-7V3Z', 'M3 14h7v7H3v-7Z', 'M14 14h7v7h-7v-7Z'],
+  support: ['M4 13v-2a8 8 0 0 1 16 0v2', 'M4 11H2v7h4v-7H4Z', 'M20 11h2v7h-4v-7h2Z', 'M20 18c0 3-4 3-8 3'],
   search: ['M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z','m15 15 6 6'],
   message: ['M4 4h16v12H9l-5 4V4Z', 'M8 8h8', 'M8 12h5'],
   bell: ['M6 9a6 6 0 0 1 12 0v6l2 3H4l2-3V9Z', 'M10 21h4'],

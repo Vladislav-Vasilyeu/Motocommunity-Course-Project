@@ -60,7 +60,7 @@ accountCompleteRouter.patch('/api/profile/email', requireAuth, async (req, res) 
 accountCompleteRouter.get('/api/users', optionalAuth, async (req, res) => {
   const query = text(req.query.search ?? req.query.q).slice(0, 120);
   const ids = req.userId ? await friendIds(req.userId) : [];
-  const users = await prisma.user.findMany({ where: { isBlocked: false, AND: [
+  const users = await prisma.user.findMany({ where: { isBlocked: false, role: { not: 'ADMIN' }, AND: [
     { OR: [{ profileVisibility: 'PUBLIC' }, ...(req.userId ? [{ id: req.userId }, { profileVisibility: 'FRIENDS' as const, id: { in: ids } }] : [])] },
     ...(query ? [{ OR: [{ displayName: { contains: query, mode: 'insensitive' as const } }, { profile: { is: { city: { contains: query, mode: 'insensitive' as const } } } }] }] : []),
   ] }, select: { id: true, displayName: true, profile: true }, orderBy: [{ displayName: 'asc' }, { id: 'asc' }], take: 100 });
@@ -69,7 +69,7 @@ accountCompleteRouter.get('/api/users', optionalAuth, async (req, res) => {
 });
 
 accountCompleteRouter.get('/api/users/:id', optionalAuth, async (req, res) => {
-  const user = await prisma.user.findUnique({ where: { id: String(req.params.id) }, select: { ...summary, garageVisibility: true, isBlocked: true, createdAt: true, _count: { select: { posts: true, followers: true, following: true } } } });
+  const user = await prisma.user.findUnique({ where: { id: String(req.params.id), role: { not: 'ADMIN' } }, select: { ...summary, garageVisibility: true, isBlocked: true, createdAt: true, _count: { select: { posts: true, followers: true, following: true } } } });
   if (!user || user.isBlocked) { fail(res, 404, 'NOT_FOUND', 'Профиль не найден'); return; }
   if (!await canViewResource(user.id, req.userId, user.profileVisibility)) { fail(res, 403, 'PROFILE_PRIVATE', 'Этот профиль закрыт настройками приватности'); return; }
   const motorcycles = await canViewResource(user.id, req.userId, user.garageVisibility)
@@ -82,11 +82,11 @@ accountCompleteRouter.get('/api/connections', requireAuth, async (req, res) => {
   const id = req.userId!;
   const ids = await friendIds(id);
   const [friends, incoming, outgoing, following, followers] = await Promise.all([
-    prisma.user.findMany({ where: { id: { in: ids }, isBlocked: false }, select: summary }),
-    prisma.friendRequest.findMany({ where: { receiverId: id, status: 'PENDING', sender: { isBlocked: false } }, include: { sender: { select: summary } } }),
-    prisma.friendRequest.findMany({ where: { senderId: id, status: 'PENDING', receiver: { isBlocked: false } }, include: { receiver: { select: summary } } }),
-    prisma.follow.findMany({ where: { followerId: id, followed: { isBlocked: false } }, include: { followed: { select: summary } } }),
-    prisma.follow.findMany({ where: { followedId: id, follower: { isBlocked: false } }, include: { follower: { select: summary } } }),
+    prisma.user.findMany({ where: { id: { in: ids }, isBlocked: false, role: { not: 'ADMIN' } }, select: summary }),
+    prisma.friendRequest.findMany({ where: { receiverId: id, status: 'PENDING', sender: { isBlocked: false, role: { not: 'ADMIN' } } }, include: { sender: { select: summary } } }),
+    prisma.friendRequest.findMany({ where: { senderId: id, status: 'PENDING', receiver: { isBlocked: false, role: { not: 'ADMIN' } } }, include: { receiver: { select: summary } } }),
+    prisma.follow.findMany({ where: { followerId: id, followed: { isBlocked: false, role: { not: 'ADMIN' } } }, include: { followed: { select: summary } } }),
+    prisma.follow.findMany({ where: { followedId: id, follower: { isBlocked: false, role: { not: 'ADMIN' } } }, include: { follower: { select: summary } } }),
   ]);
   async function safe(user: typeof friends[number]) { return { id: user.id, displayName: user.displayName, profile: await canViewResource(user.id, id, user.profileVisibility) ? user.profile : null }; }
   res.json({ friends: await Promise.all(friends.map(safe)), incoming: await Promise.all(incoming.map(async r => ({ ...r, sender: await safe(r.sender) }))), outgoing: await Promise.all(outgoing.map(async r => ({ ...r, receiver: await safe(r.receiver) }))), following: await Promise.all(following.map(r => safe(r.followed))), followers: await Promise.all(followers.map(r => safe(r.follower))) });
@@ -95,8 +95,8 @@ accountCompleteRouter.get('/api/connections', requireAuth, async (req, res) => {
 accountCompleteRouter.get('/api/friends', requireAuth, async (req, res) => {
   const ids = await friendIds(req.userId!);
   const [friends, requests] = await Promise.all([
-    prisma.user.findMany({ where: { id: { in: ids }, isBlocked: false }, select: summary }),
-    prisma.friendRequest.findMany({ where: { receiverId: req.userId, status: 'PENDING', sender: { isBlocked: false } }, include: { sender: { select: { id: true, displayName: true } } } }),
+    prisma.user.findMany({ where: { id: { in: ids }, isBlocked: false, role: { not: 'ADMIN' } }, select: summary }),
+    prisma.friendRequest.findMany({ where: { receiverId: req.userId, status: 'PENDING', sender: { isBlocked: false, role: { not: 'ADMIN' } } }, include: { sender: { select: { id: true, displayName: true } } } }),
   ]);
   res.json({ friends: await Promise.all(friends.map(async u => ({ id: u.id, displayName: u.displayName, profile: await canViewResource(u.id, req.userId, u.profileVisibility) ? u.profile : null }))), requests });
 });
@@ -116,7 +116,7 @@ accountCompleteRouter.delete('/api/friend-requests/:id', requireAuth, async (req
 accountCompleteRouter.put('/api/users/:id/follow', requireAuth, async (req, res) => {
   const target = String(req.params.id);
   if (target === req.userId) { fail(res, 400, 'INVALID_REQUEST', 'Нельзя подписаться на себя'); return; }
-  if (!await prisma.user.findFirst({ where: { id: target, isBlocked: false } })) { fail(res, 404, 'NOT_FOUND', 'Пользователь не найден'); return; }
+  if (!await prisma.user.findFirst({ where: { id: target, isBlocked: false, role: { not: 'ADMIN' } } })) { fail(res, 404, 'NOT_FOUND', 'Пользователь не найден'); return; }
   await prisma.follow.createMany({ data: { followerId: req.userId!, followedId: target }, skipDuplicates: true });
   res.status(204).end();
 });
@@ -131,11 +131,11 @@ accountCompleteRouter.get('/api/search', optionalAuth, async (req, res) => {
   const match = { contains: q, mode: 'insensitive' as const };
   const ids = req.userId ? await friendIds(req.userId) : [];
   const [users, posts, communities, listings, routes] = await Promise.all([
-    prisma.user.findMany({ where: { isBlocked: false, AND: [{ OR: [{ profileVisibility: 'PUBLIC' }, ...(req.userId ? [{ id: req.userId }, { profileVisibility: 'FRIENDS' as const, id: { in: ids } }] : [])] }, { OR: [{ displayName: match }, { profile: { is: { city: match } } }] }] }, select: { id: true, displayName: true, profile: true }, take: 30 }),
+    prisma.user.findMany({ where: { isBlocked: false, role: { not: 'ADMIN' }, AND: [{ OR: [{ profileVisibility: 'PUBLIC' }, ...(req.userId ? [{ id: req.userId }, { profileVisibility: 'FRIENDS' as const, id: { in: ids } }] : [])] }, { OR: [{ displayName: match }, { profile: { is: { city: match } } }] }] }, select: { id: true, displayName: true, profile: true }, take: 30 }),
     prisma.post.findMany({ where: { AND: [await visiblePostsWhere(req.userId), { content: match }] }, select: { id: true, content: true, author: { select: { id: true, displayName: true } } }, take: 30, orderBy: { createdAt: 'desc' } }),
-    prisma.community.findMany({ where: { OR: [{ name: match }, { description: match }, { city: match }] }, take: 30 }),
-    prisma.listing.findMany({ where: { status: 'ACTIVE', seller: { isBlocked: false }, OR: [{ title: match }, { description: match }] }, take: 30, orderBy: { createdAt: 'desc' } }),
-    prisma.route.findMany({ where: { author: { isBlocked: false }, OR: [{ title: match }, { description: match }] }, select: { id: true, title: true, description: true, author: { select: { id: true, displayName: true } } }, take: 30, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] }),
+    prisma.community.findMany({ where: { owner: { role: { not: 'ADMIN' } }, OR: [{ name: match }, { description: match }, { city: match }] }, take: 30 }),
+    prisma.listing.findMany({ where: { status: 'ACTIVE', seller: { isBlocked: false, role: { not: 'ADMIN' } }, OR: [{ title: match }, { description: match }] }, take: 30, orderBy: { createdAt: 'desc' } }),
+    prisma.route.findMany({ where: { author: { isBlocked: false, role: { not: 'ADMIN' } }, OR: [{ title: match }, { description: match }] }, select: { id: true, title: true, description: true, author: { select: { id: true, displayName: true } } }, take: 30, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] }),
   ]);
   res.json({ users: users.map(user => ({ ...user, isFriend: ids.includes(user.id) })), posts, communities, listings, routes });
 });

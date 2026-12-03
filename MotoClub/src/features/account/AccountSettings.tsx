@@ -17,13 +17,13 @@ export default function AccountSettings() {
   const { user } = useAuth();
   const { t } = useLocale();
   const resource = usePageResource<{ preferences: Preferences }>(
-    user ? "/api/profile/preferences" : null,
+    user && user.role !== "ADMIN" ? "/api/profile/preferences" : null,
     user?.id,
   );
   if (!user) return null;
   return (
     <section className="panel settings-panel settings-connection">
-      <h2>{t("Приватность и безопасность")}</h2>
+      <h2>{t(user.role === "ADMIN" ? "Безопасность аккаунта" : "Приватность и безопасность")}</h2>
       {resource.loading ? (
         <LoadingState />
       ) : resource.error ? (

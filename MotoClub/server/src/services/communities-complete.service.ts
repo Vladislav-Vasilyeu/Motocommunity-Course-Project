@@ -62,6 +62,7 @@ export function eventInput(body:Record<string,unknown>) { const title=typeof bod
 // Validate and reserve the avatar within the same transaction as club text changes.
 export async function saveClub(userId:string, body:Record<string,unknown>, id?:string) {
  return prisma.$transaction(async db=>{
+  if(!id){await db.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;if(!await db.user.findFirst({where:{id:userId,role:{not:'ADMIN'},isBlocked:false},select:{id:true}}))throw new CommunityError(403,'FORBIDDEN','Служебной учётной записи нельзя создать клуб');}
   if(typeof body.avatarMediaId==='string')await lockMedia(db,[body.avatarMediaId]);
   if(id){await db.$queryRaw`SELECT id FROM "Community" WHERE id = ${id} FOR UPDATE`;const a=await access(db,id,userId);if(!a.canEdit)throw new CommunityError(403,'FORBIDDEN','Недостаточно прав в клубе');}
   const fields=clubInput(body);let avatarUrl:string|null|undefined;

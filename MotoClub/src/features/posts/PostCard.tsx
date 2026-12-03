@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router'
 import { api, getErrorMessage } from '../../shared/api'
 import { formatDate, getIntlLocale, useLocale } from '../../shared/i18n'
 import { useAuth } from '../auth/AuthProvider'
-import ReportButton from '../reports/ReportButton'
 import { MediaGallery } from '../media/MediaUploader'
 import Comments from './Comments'
 import CommentActions from './CommentActions'
@@ -22,9 +21,10 @@ export default function PostCard({post,onChange,onDelete,expanded=false}:{post:R
         <Avatar name={post.author.displayName} url={(user?.id === post.author.id ? user : post.author).profile?.avatarUrl}/>
         <strong>{post.author.displayName}</strong>
       </Link>
-      {user&&(user.id===post.author.id||post.canModerate)&&<CommentActions label={p('Действия с публикацией')} disabled={busy}
+      {user&&<CommentActions label={p('Действия с публикацией')} disabled={busy}
         onEdit={user.id===post.author.id?()=>navigate(`/posts/${post.id}/edit`):undefined}
-        onDelete={()=>{if(confirm(p('Удалить публикацию?')))void action(async()=>{await api(`/api/posts/${post.id}`,{method:'DELETE'});onDelete(post.id)})}}/>}
+        onDelete={user.id===post.author.id||post.canModerate?()=>{if(confirm(p('Удалить публикацию?')))void action(async()=>{await api(`/api/posts/${post.id}`,{method:'DELETE'});onDelete(post.id)})}:undefined}
+        onReport={user.id!==post.author.id?()=>navigate(`/reports?${new URLSearchParams({targetType:'POST',targetId:post.id})}`):undefined}/>}
     </header>
     <div className="mc-post-byline">
       <Link to={`/posts/${post.id}`} aria-label={p('Открыть публикацию')}><time dateTime={post.createdAt}>{formatDate(post.createdAt,{dateStyle:'medium',timeStyle:'short'})}</time></Link>
@@ -47,7 +47,6 @@ export default function PostCard({post,onChange,onDelete,expanded=false}:{post:R
         await api(`/api/posts/${post.id}/saved`,{method:post.isSaved?'DELETE':'PUT'});onChange({...post,isSaved:!post.isSaved})
       })}><PostIcon name="bookmark"/></button>
     </div>
-    {user&&user.id!==post.author.id&&<div className="mc-post-management"><ReportButton targetType="POST" targetId={post.id}/></div>}
     {error&&<p role="alert" className="mc-post-error">{error}</p>}
     {comments&&<Comments post={post} onCountChange={delta=>onChange({...post,_count:{...post._count,comments:Math.max(0,post._count.comments+delta)}})}/>}
   </article>

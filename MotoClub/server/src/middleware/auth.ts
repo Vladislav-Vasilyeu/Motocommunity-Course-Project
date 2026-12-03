@@ -21,8 +21,8 @@ export const requireAuth: RequestHandler = async (request, response, next) => {
   }
   try {
     const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { id: true, role: true, isBlocked: true, sessionVersion: true } });
+    if (user?.isBlocked) { response.status(403).json({ error: { code: "USER_BLOCKED", message: "Аккаунт заблокирован администратором" } }); return; }
     if (!user || user.sessionVersion !== session.sessionVersion) { response.status(401).json({ error: { code: "UNAUTHORIZED", message: "Войдите в аккаунт" } }); return; }
-    if (user.isBlocked) { response.status(403).json({ error: { code: "USER_BLOCKED", message: "Аккаунт заблокирован администратором" } }); return; }
     request.userId = user.id; request.userRole = user.role; next();
   } catch (error) { next(error); }
 };

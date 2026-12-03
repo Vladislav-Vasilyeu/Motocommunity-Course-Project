@@ -1,5 +1,7 @@
 import { getLocale } from '../../shared/i18n'
 const en: Record<string, string> = {
+  'Служебная учётная запись': 'Service account',
+  'Пожаловаться': 'Report',
   'Действия с публикацией': 'Post actions', 'Комментарий удалён': 'Comment deleted',
   'Ответить': 'Reply', 'Ответ для': 'Reply to', 'Ваш ответ': 'Your reply',
   'Редактировать комментарий': 'Edit comment', 'Повторить': 'Retry', 'Загрузка комментариев…': 'Loading comments…',

@@ -4,7 +4,7 @@ import { visiblePostsWhere } from './privacy.service.js';
 import { activeUser, ContentError, mediaSelect, lockMedia, isReservedMedia } from './media.service.js';
 
 const authorSelect = { id: true, displayName: true, profile: { select: { city: true, avatarUrl: true } } } as const;
-const includePost = (viewerId?: string) => ({ author: { select: authorSelect }, community: { select: { id: true, name: true } }, media: { select: mediaSelect }, _count: { select: { comments: { where: { deletedAt: null } }, reactions: true } }, reactions: { where: { userId: viewerId ?? '' }, select: { kind: true } }, savedBy: { where: { userId: viewerId ?? '' }, select: { userId: true } } } as const);
+const includePost = (viewerId?: string) => ({ author: { select: authorSelect }, community: { select: { id: true, name: true } }, media: { select: mediaSelect }, _count: { select: { comments: { where: { deletedAt: null, author: { role: { not: 'ADMIN' } } } }, reactions: true } }, reactions: { where: { userId: viewerId ?? '' }, select: { kind: true } }, savedBy: { where: { userId: viewerId ?? '' }, select: { userId: true } } } as const);
 type PostReactionKind = 'LIKE' | 'DISLIKE';
 type ReactionCounts = { likes: number; dislikes: number };
 type PostWithRelations = Prisma.PostGetPayload<{ include: ReturnType<typeof includePost> }>;
@@ -143,13 +143,22 @@ export async function saveBookmark(userId: string, id: string, saved: boolean) {
 export async function listComments(id: string, viewerId: string | undefined, page = 1) {
   await getPost(id, viewerId);
   page = Math.min(10000, Math.max(1, Math.floor(page) || 1));
-  const rows = await prisma.postComment.findMany({ where: { postId: id }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], skip: (page - 1) * 30, take: 31, include: { author: { select: authorSelect } } });
-  return { comments: rows.slice(0, 30), hasMore: rows.length > 30 };
+  const rows = await prisma.postComment.findMany({ where: { postId: id }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], skip: (page - 1) * 30, take: 31, include: { author: { select: { ...authorSelect, role: true } } } });
+  const comments = rows.slice(0, 30).map(row => {
+    const { role, ...author } = row.author;
+    if (role === 'ADMIN') return { ...row, content: '', deletedAt: row.deletedAt ?? row.createdAt, authorId: '', author: { id: '', displayName: 'Служебная учётная запись', profile: null } };
+    return { ...row, author };
+  });
+  return { comments, hasMore: rows.length > 30 };
 }
 export async function changeComment(userId: string, postId: string, content: unknown, commentId?: string, remove = false, parentId?: unknown) {
   await activeUser(userId);
   const post = await getPost(postId, userId);
-  if (!remove && post.communityId) await communityPosting(userId, post.communityId);
+  // Reading a post grants discussion access; club membership is only required to publish posts.
+  if (!remove && post.communityId) {
+    const membership = await prisma.communityMember.findUnique({ where: { communityId_userId: { communityId: post.communityId, userId } }, select: { status: true } });
+    if (membership?.status === 'BANNED') throw new ContentError(403, 'FORBIDDEN', 'Вы заблокированы в сообществе');
+  }
   if (parentId !== undefined && parentId !== null && (typeof parentId !== 'string' || !parentId)) throw new ContentError(400, 'INVALID_COMMENT', 'Некорректный родительский комментарий');
   const text = typeof content === 'string' ? content.trim() : '';
   if (!remove && (!text || text.length > 2000)) throw new ContentError(400, 'INVALID_COMMENT', 'Комментарий от 1 до 2000 символов');
@@ -168,7 +177,7 @@ export async function changeComment(userId: string, postId: string, content: unk
       let ancestorId: string | null = parentId;
       let depth = 0;
       while (ancestorId) {
-        const ancestor: { parentId: string | null; deletedAt: Date | null } | null = await tx.postComment.findFirst({ where: { id: ancestorId, postId }, select: { parentId: true, deletedAt: true } });
+        const ancestor: { parentId: string | null; deletedAt: Date | null } | null = await tx.postComment.findFirst({ where: { id: ancestorId, postId, ...(depth === 0 ? { author: { role: { not: 'ADMIN' as const } } } : {}) }, select: { parentId: true, deletedAt: true } });
         if (!ancestor || (depth === 0 && ancestor.deletedAt)) throw new ContentError(400, 'INVALID_COMMENT', 'Комментарий для ответа недоступен');
         if (++depth > 10) throw new ContentError(400, 'INVALID_COMMENT', 'Достигнута максимальная глубина ответов');
         ancestorId = ancestor.parentId;
