@@ -1,3 +1,4 @@
+import { confirmAction } from '../shared/confirm'
 import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAuth } from '../features/auth/AuthProvider';
@@ -47,13 +48,13 @@ function AdminPanel({ actorId }: { actorId: string }) {
   return <div className="admin-workspace" aria-busy={resource.loading}>
     <PageTitle eyebrow="MotoClub" title={c('Администрирование', 'Administration')} description={c('Пользователи и содержимое приложения.', 'Users and application content.')} />
     <nav className="admin-tabs" aria-label={c('Разделы управления', 'Management sections')}>
-      {(Object.keys(labels()) as Section[]).map(value => <button key={value} className="category-chip" aria-pressed={section === value} onClick={() => { setSection(value); setUrlParams({ section: value }); setPage(1); setQuery(''); setSearch(''); setFilter(''); setError(''); }}>{labels()[value]}</button>)}
+      {(Object.keys(labels()) as Section[]).map(value => <button key={value} className="category-chip" aria-pressed={section === value} onClick={async () => { setSection(value); setUrlParams({ section: value }); setPage(1); setQuery(''); setSearch(''); setFilter(''); setError(''); }}>{labels()[value]}</button>)}
       <Link className="category-chip" to="/admin/support">{c('Поддержка', 'Support')}</Link>
     </nav>
     <section className="panel admin-section" aria-label={labels()[section]}>
-      <form className="admin-filters" onSubmit={event => { event.preventDefault(); setSearch(query.trim()); setPage(1); }}>
+      <form className="admin-filters" onSubmit={async event => { event.preventDefault(); setSearch(query.trim()); setPage(1); }}>
         <label className="admin-search">{c('Поиск', 'Search')}<input value={query} maxLength={100} onChange={event => setQuery(event.target.value)} placeholder={section === 'users' ? c('Имя или email', 'Name or email') : c('Текст, автор или город', 'Text, author or city')} /></label>
-        {!!options.length && <label>{c('Фильтр', 'Filter')}<select value={filter} onChange={event => { setFilter(event.target.value); setPage(1); }}><option value="">{c('Все', 'All')}</option>{options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}
+        {!!options.length && <label>{c('Фильтр', 'Filter')}<select value={filter} onChange={async event => { setFilter(event.target.value); setPage(1); }}><option value="">{c('Все', 'All')}</option>{options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}
         <button className="button button-primary" disabled={resource.loading}>{c('Найти', 'Search')}</button>
       </form>
       {error && <ErrorState message={error} />}
@@ -61,7 +62,7 @@ function AdminPanel({ actorId }: { actorId: string }) {
         <div className="admin-results" role="status">{c('Найдено', 'Found')}: {result?.pagination.total ?? 0}</div>
         {!result?.users?.length && !result?.items?.length ? <EmptyState title={c('Ничего не найдено', 'No results')} description={c('Измените запрос или фильтр.', 'Try another search or filter.')} /> : <ul className="admin-records">
           {result?.users?.map(user => <AdminUserRow key={`${user.id}:${user.role}:${user.isBlocked}:${user.blockReason}`} user={user} disabled={busy || user.id === actorId} update={(id, body) => mutate(`/api/admin/users/${id}`, 'PATCH', body)} previewOpen={search === user.id} />)}
-          {result?.items?.map(item => <li className="admin-record" key={item.id}><div className="admin-identity"><strong>{item.name || item.title || item.content || c('Публикация с вложениями', 'Post with attachments')}</strong><span>{item.owner?.displayName || item.author?.displayName || item.seller?.displayName}{item.city ? ` · ${item.city}` : ''}{item.status ? ` · ${item.status}` : ''}</span></div><div className="admin-row-actions"><span className="admin-record-id">ID: {item.id}</span><button className="button button-quiet" disabled={busy} onClick={() => { if (window.confirm(c('Удалить объект без возможности восстановления?', 'Permanently delete this item?'))) void mutate(`/api/admin/content/${section}/${item.id}`, 'DELETE'); }}>{c('Удалить', 'Delete')}</button></div><AdminTargetPreview type={section} id={item.id} initialOpen={search === item.id} /></li>)}
+          {result?.items?.map(item => <li className="admin-record" key={item.id}><div className="admin-identity"><strong>{item.name || item.title || item.content || c('Публикация с вложениями', 'Post with attachments')}</strong><span>{item.owner?.displayName || item.author?.displayName || item.seller?.displayName}{item.city ? ` · ${item.city}` : ''}{item.status ? ` · ${item.status}` : ''}</span></div><div className="admin-row-actions"><span className="admin-record-id">ID: {item.id}</span><button className="button button-quiet" disabled={busy} onClick={async () => { if (await confirmAction(c('Удалить объект без возможности восстановления?', 'Permanently delete this item?'))) void mutate(`/api/admin/content/${section}/${item.id}`, 'DELETE'); }}>{c('Удалить', 'Delete')}</button></div><AdminTargetPreview type={section} id={item.id} initialOpen={search === item.id} /></li>)}
         </ul>}
 
       </>}
@@ -73,10 +74,10 @@ function AdminUserRow({ user, disabled, update, previewOpen }: { user: AdminUser
   const [editing, setEditing] = useState(false), [reason, setReason] = useState(user.blockReason);
   return <li className="admin-record admin-user-record">
     <div className="admin-identity"><strong>{user.displayName}</strong><span>{user.email}</span>{user.blockReason && <small>{user.blockReason}</small>}</div>
-    <label className="admin-role"><span>{c('Роль', 'Role')}</span><select value={user.role} disabled={disabled} onChange={event => { const role = event.target.value; if (window.confirm(c('Изменить роль пользователя?', 'Change user role?'))) void update(user.id, { role }); }}><option value="USER">{c('Пользователь', 'User')}</option><option value="MODERATOR">{c('Модератор клуба', 'Club moderator')}</option><option value="ADMIN">{c('Администратор', 'Administrator')}</option></select></label>
+    <label className="admin-role"><span>{c('Роль', 'Role')}</span><select value={user.role} disabled={disabled} onChange={async event => { const role = event.target.value; if (await confirmAction(c('Изменить роль пользователя?', 'Change user role?'))) void update(user.id, { role }); }}><option value="USER">{c('Пользователь', 'User')}</option><option value="MODERATOR">{c('Модератор клуба', 'Club moderator')}</option><option value="ADMIN">{c('Администратор', 'Administrator')}</option></select></label>
     <span className="status-pill">{user.isBlocked ? c('Заблокирован', 'Blocked') : c('Активен', 'Active')}</span>
-    <button className="button button-secondary" disabled={disabled} onClick={() => { if (user.isBlocked) { if (window.confirm(c('Разблокировать пользователя?', 'Unblock user?'))) void update(user.id, { isBlocked: false, blockReason: user.blockReason }); } else setEditing(!editing); }}>{user.isBlocked ? c('Разблокировать', 'Unblock') : c('Заблокировать', 'Block')}</button>
+    <button className="button button-secondary" disabled={disabled} onClick={async () => { if (user.isBlocked) { if (await confirmAction(c('Разблокировать пользователя?', 'Unblock user?'))) void update(user.id, { isBlocked: false, blockReason: user.blockReason }); } else setEditing(!editing); }}>{user.isBlocked ? c('Разблокировать', 'Unblock') : c('Заблокировать', 'Block')}</button>
     <AdminTargetPreview type="users" id={user.id} initialOpen={previewOpen} />
-    {editing && <form className="admin-block-form" onSubmit={event => { event.preventDefault(); if (window.confirm(c('Заблокировать пользователя?', 'Block user?'))) void update(user.id, { isBlocked: true, blockReason: reason }); }}><label>{c('Причина блокировки', 'Block reason')}<input value={reason} maxLength={1000} disabled={disabled} onChange={event => setReason(event.target.value)} /></label><button className="button button-primary" disabled={disabled}>{c('Подтвердить', 'Confirm')}</button><button type="button" className="button button-quiet" onClick={() => setEditing(false)}>{c('Отмена', 'Cancel')}</button></form>}
+    {editing && <form className="admin-block-form" onSubmit={async event => { event.preventDefault(); if (await confirmAction(c('Заблокировать пользователя?', 'Block user?'))) void update(user.id, { isBlocked: true, blockReason: reason }); }}><label>{c('Причина блокировки', 'Block reason')}<input value={reason} maxLength={1000} disabled={disabled} onChange={event => setReason(event.target.value)} /></label><button className="button button-primary" disabled={disabled}>{c('Подтвердить', 'Confirm')}</button><button type="button" className="button button-quiet" onClick={() => setEditing(false)}>{c('Отмена', 'Cancel')}</button></form>}
   </li>;
 }

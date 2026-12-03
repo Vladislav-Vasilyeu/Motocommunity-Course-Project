@@ -39,7 +39,7 @@ export default function ResetPasswordPage() {
     {done ? <div className="auth-form"><p className="success-message" role="status">{t('Пароль изменён. Войдите с новым паролем. Все прежние сессии завершены.')}</p><Link className="button button-primary" to="/login">{t('Войти')}</Link></div>
       : !validToken || invalid ? <div className="auth-form"><p className="form-error" role="alert">{t('Ссылка недействительна, уже использована или срок её действия истёк. Запросите новую.')}</p><Link to="/forgot-password">{t('Запросить новую ссылку')}</Link></div>
       : <form className="auth-form mc-auth-form" onSubmit={submit} aria-busy={busy}>
-        <label>{t('Новый пароль')}<PasswordInput name="password" autoComplete="new-password" required minLength={10} maxLength={128} disabled={busy} /></label>
+        <label>{t('Новый пароль')}<PasswordInput strengthPolicy name="password" autoComplete="new-password" required minLength={10} maxLength={128} disabled={busy} /></label>
         <label>{t('Повторите пароль')}<PasswordInput name="passwordConfirm" autoComplete="new-password" required minLength={10} maxLength={128} disabled={busy} /></label>
         {error && <p className="form-error" role="alert">{error}</p>}
         <button className="button button-primary" disabled={busy}>{t(busy ? 'Сохраняю…' : 'Сохранить пароль')}</button>

@@ -10,7 +10,7 @@ export type RouteWaypoint = { id: string; title: string; latitude: number | stri
 export type CommunityRoute = { id: string; title: string; description: string; authorId: string; author: Pick<User, 'id' | 'displayName'>; createdAt: string; waypoints: RouteWaypoint[]; isFavorite: boolean }
 export type DirectMessage = { id: string; senderId: string; recipientId: string; content: string; createdAt: string }
 export type Dialog = { user: Pick<User, 'id' | 'displayName'>; lastMessage: DirectMessage }
-export type MessageHistory = { messages: DirectMessage[]; nextCursor: string | null; user: Pick<User, 'id' | 'displayName'> }
+export type MessageHistory = { canSend?: boolean; messages: DirectMessage[]; nextCursor: string | null; user: Pick<User, 'id' | 'displayName'> }
 
 export function formObject(form: HTMLFormElement) {
   return Object.fromEntries(new FormData(form))

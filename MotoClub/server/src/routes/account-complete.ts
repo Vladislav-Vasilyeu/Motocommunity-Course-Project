@@ -1,3 +1,4 @@
+import { validPassword, passwordRequirements } from '../lib/password-policy.js';
 import { Router } from 'express';
 import { prisma } from '../db/client.js';
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
@@ -27,8 +28,9 @@ accountCompleteRouter.patch('/api/profile/preferences', requireAuth, async (req,
 accountCompleteRouter.post('/api/profile/password', requireAuth, async (req, res) => {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: req.userId } });
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
-  if (password.length < 10 || password.length > 128) { fail(res, 400, 'INVALID_PASSWORD', 'Пароль должен содержать от 10 до 128 символов'); return; }
+  if (!validPassword(password)) { fail(res, 400, 'WEAK_PASSWORD', passwordRequirements); return; }
   if (user.passwordHash && !await verifyPassword(String(req.body?.currentPassword ?? ''), user.passwordHash)) { fail(res, 400, 'INVALID_CREDENTIALS', 'Неверный email или пароль'); return; }
+  if (user.passwordHash && await verifyPassword(password, user.passwordHash)) { fail(res, 400, 'PASSWORD_REUSED', 'Новый пароль должен отличаться от текущего'); return; }
   const passwordHash = await hashPassword(password);
   const updated = await prisma.$transaction(async tx => {
     const changed = await tx.user.updateMany({ where: { id: user.id, sessionVersion: user.sessionVersion, isBlocked: false }, data: { passwordHash, sessionVersion: { increment: 1 } } });
@@ -72,10 +74,11 @@ accountCompleteRouter.get('/api/users/:id', optionalAuth, async (req, res) => {
   const user = await prisma.user.findUnique({ where: { id: String(req.params.id), role: { not: 'ADMIN' } }, select: { ...summary, garageVisibility: true, isBlocked: true, createdAt: true, _count: { select: { posts: true, followers: true, following: true } } } });
   if (!user || user.isBlocked) { fail(res, 404, 'NOT_FOUND', 'Профиль не найден'); return; }
   if (!await canViewResource(user.id, req.userId, user.profileVisibility)) { fail(res, 403, 'PROFILE_PRIVATE', 'Этот профиль закрыт настройками приватности'); return; }
-  const motorcycles = await canViewResource(user.id, req.userId, user.garageVisibility)
+  const garageVisible = await canViewResource(user.id, req.userId, user.garageVisibility);
+  const motorcycles = garageVisible
     ? await prisma.motorcycle.findMany({ where: { ownerId: user.id }, include: { media: { select: { id: true, mimeType: true, originalName: true } } } }) : [];
   const { isBlocked, ...safe } = user;
-  res.json({ user: { ...safe, motorcycles: motorcycles.map(bike => ({ ...bike, media: bike.media.map(asset => ({ ...asset, url: `/api/media/${asset.id}` })) })) }, isFollowing: Boolean(req.userId && await prisma.follow.findUnique({ where: { followerId_followedId: { followerId: req.userId, followedId: user.id } } })) });
+  res.json({ user: { ...safe, garageHidden: !garageVisible, motorcycles: motorcycles.map(bike => ({ ...bike, media: bike.media.map(asset => ({ ...asset, url: `/api/media/${asset.id}` })) })) }, isFollowing: Boolean(req.userId && await prisma.follow.findUnique({ where: { followerId_followedId: { followerId: req.userId, followedId: user.id } } })) });
 });
 
 accountCompleteRouter.get('/api/connections', requireAuth, async (req, res) => {

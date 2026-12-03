@@ -181,6 +181,9 @@ model Post {
   communityId String?
   content     String
   visibility  Visibility @default(PUBLIC)
+  moderationStatus String @default("APPROVED")
+  moderationNote String @default("")
+  moderatedAt DateTime?
   media       MediaAsset[]
   comments    PostComment[]
   reactions   PostReaction[]
@@ -192,6 +195,7 @@ model Post {
 
   @@index([createdAt])
   @@index([communityId, createdAt])
+  @@index([communityId, moderationStatus, createdAt])
 }
 
 model FriendRequest {
@@ -225,6 +229,7 @@ model Community {
   avatarUrl   String?
   ownerId     String
   name        String
+  normalizedName String? @unique
   description String            @default("")
   city        String            @default("")
   rules       String            @default("")

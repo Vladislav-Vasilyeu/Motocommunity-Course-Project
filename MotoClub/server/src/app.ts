@@ -1,4 +1,5 @@
 import { supportRouter } from './routes/support.js';
+import { validateInput } from './middleware/validate-input.js';
 import { optionalAuth } from './middleware/auth.js';
 import { passwordResetRouter } from "./routes/password-reset.js";
 import express from "express";
@@ -27,6 +28,7 @@ export function createApp() {
 
   app.use(cors({ origin: process.env.CLIENT_ORIGIN ?? "http://localhost:5173", credentials: true }));
   app.use(express.json({ limit: "64kb" }));
+  app.use('/api', validateInput);
   app.use('/api', optionalAuth, (request, response, next) => {
     const serviceRoute = /^\/(?:auth|admin|moderation|reports|support)(?:\/|$)/.test(request.path) || ['/profile/password','/profile/email'].includes(request.path)
     if (request.userRole === 'ADMIN' && !serviceRoute) {

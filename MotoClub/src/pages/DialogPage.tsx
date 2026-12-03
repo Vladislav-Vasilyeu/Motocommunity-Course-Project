@@ -9,10 +9,11 @@ import type { DirectMessage, MessageHistory } from '../shared/types'
 import { EmptyState, ErrorState, LoadingState } from '../shared/ui'
 import './routes-messages.css'
 import './group-chat.css'
+import { chatPrivacyText as privacyText } from '../features/messages/privacy-copy'
 import { useRealtimeEvent } from '../features/realtime/useRealtimeEvent'
 
-type HistoryState = { key: string; revision: number; userName: string; messages: DirectMessage[]; nextCursor: string | null; loading: boolean; error: string }
-const emptyHistory = (key: string, revision = -1): HistoryState => ({ key, revision, userName: '', messages: [], nextCursor: null, loading: true, error: '' })
+type HistoryState = { key: string; revision: number; userName: string; canSend: boolean; messages: DirectMessage[]; nextCursor: string | null; loading: boolean; error: string }
+const emptyHistory = (key: string, revision = -1): HistoryState => ({ key, revision, userName: '', canSend: true, messages: [], nextCursor: null, loading: true, error: '' })
 function uniqueMessages(items: DirectMessage[]) { return [...new Map(items.map((item) => [item.id, item])).values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)) }
 
 export default function DialogPage() {
@@ -41,7 +42,7 @@ export default function DialogPage() {
     if (!valid) return
     const controller = new AbortController()
     api<MessageHistory>(endpoint, { signal: controller.signal })
-      .then((data) => { if (!controller.signal.aborted) setHistory({ key, revision, userName: data.user.displayName, messages: data.messages, nextCursor: data.nextCursor, loading: false, error: '' }) })
+      .then((data) => { if (!controller.signal.aborted) setHistory({ key, revision, userName: data.user.displayName, canSend: data.canSend !== false, messages: data.messages, nextCursor: data.nextCursor, loading: false, error: '' }) })
       .catch((error: unknown) => { if (!controller.signal.aborted) setHistory({ ...emptyHistory(key, revision), loading: false, error: getErrorMessage(error) }) })
     return () => controller.abort()
   }, [endpoint, key, revision, valid])
@@ -69,7 +70,7 @@ export default function DialogPage() {
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const message = content.trim()
-    if (!message || sending || !valid) return
+    if (!message || sending || !valid || !current.canSend) return
     const requestKey = key
     setSendingKey(key); setOperationError({ key, message: '' })
     try {
@@ -111,7 +112,7 @@ export default function DialogPage() {
       {!current.messages.length && <EmptyState title={t("Начните разговор")} description={t("Первое сообщение появится здесь после отправки.")}/>}
       <ol ref={log} style={{overflowAnchor:'none'}} onScroll={event => {const element=event.currentTarget;journal.current={...journal.current,key,top:element.scrollTop,nearBottom:element.scrollHeight-element.clientHeight-element.scrollTop <= 80}}} className="conversation-log" aria-label={t("История сообщений")} aria-live="polite" aria-relevant="additions">{current.messages.map((message) => <li key={message.id} className={`message-bubble ${message.senderId === user.id ? 'message-own' : ''}`}><span className="sr-only">{message.senderId === user.id ? t("Вы") : current.userName}: </span><p>{message.content}</p><time dateTime={message.createdAt}>{new Intl.DateTimeFormat(getIntlLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(message.createdAt))}</time></li>)}</ol>
       {operationError.key === key && operationError.message && <ErrorState message={operationError.message}/>}
-      <form className="message-form" onSubmit={send}><label htmlFor="message-content">{t("Сообщение")}</label><AutoTextarea submitOnEnter id="message-content" maxLength={2000} required value={content} disabled={sending} onChange={(event) => setDraft({ key, content: event.target.value })} placeholder={t("Напишите участнику…")} rows={1}/><div className="feature-actions"><span className="feature-muted">{content.length} / 2 000</span><button className="button button-primary" disabled={sending || !content.trim()}>{sending ? t("Отправляем…") : t("Отправить")}</button></div></form>
+      {!current.canSend && <div className="mc-contact-restriction" role="status"><p>{privacyText("Собеседник ограничил новые сообщения. Добавьте его в друзья, чтобы начать разговор.")}</p><Link className="button button-secondary" to="/friends">{t("Друзья")}</Link></div>}<form className="message-form" onSubmit={send}><label htmlFor="message-content">{t("Сообщение")}</label><AutoTextarea submitOnEnter id="message-content" maxLength={2000} required value={content} disabled={sending || !current.canSend} onChange={(event) => setDraft({ key, content: event.target.value })} placeholder={t("Напишите участнику…")} rows={1}/><div className="feature-actions"><span className="feature-muted">{content.length} / 2 000</span><button className="button button-primary" disabled={sending || !content.trim() || !current.canSend}>{sending ? t("Отправляем…") : t("Отправить")}</button></div></form>
     </section>}
     </div>
   </div>

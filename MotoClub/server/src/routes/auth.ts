@@ -1,3 +1,4 @@
+import { validPassword, passwordRequirements } from '../lib/password-policy.js';
 import { clearSupportSession, issueSupportSession } from '../lib/support-auth.js';
 import { Router } from "express";
 import { prisma } from "../db/client.js";
@@ -16,15 +17,15 @@ authRouter.post("/api/auth/register", async (request, response, next) => {
     const email = normalizeEmail(request.body?.email);
     const password = typeof request.body?.password === "string" ? request.body.password : "";
     const displayName = typeof request.body?.displayName === "string" ? request.body.displayName.trim() : "";
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
+    if (email.length > 254 || !/^\S+@\S+\.\S+$/.test(email)) {
       response.status(400).json({ error: { code: "INVALID_EMAIL", message: "Укажите корректный адрес электронной почты" } });
       return;
     }
-    if (password.length < 10 || password.length > 128) {
-      response.status(400).json({ error: { code: "INVALID_PASSWORD", message: "Пароль должен содержать от 10 до 128 символов" } });
+    if (!validPassword(password)) {
+      response.status(400).json({ error: { code: "WEAK_PASSWORD", message: passwordRequirements } });
       return;
     }
-    if (displayName.length < 2 || displayName.length > 60) {
+    if (displayName.length < 2 || displayName.length > 60 || /[\u0000-\u001f\u007f]/.test(displayName)) {
       response.status(400).json({ error: { code: "INVALID_NAME", message: "Имя должно содержать от 2 до 60 символов" } });
       return;
     }

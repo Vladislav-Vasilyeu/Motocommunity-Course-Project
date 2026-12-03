@@ -88,9 +88,9 @@ export default function AuthPage() {
         {isRegister && (
           <label>{t("Имя")}<input name="displayName" minLength={2} maxLength={60} autoComplete="name" required /></label>
         )}
-        <label>Email<input name="email" type="email" autoComplete="email" required /></label>
+        <label>Email<input name="email" type="email" maxLength={254} autoComplete="email" required /></label>
         <label>
-          {' '}{t("Пароль")}{' '}<PasswordInput name="password" minLength={10} maxLength={128}
+          {' '}{t("Пароль")}{' '}<PasswordInput strengthPolicy={isRegister} name="password" minLength={10} maxLength={128}
             autoComplete={isRegister ? 'new-password' : 'current-password'} required />
         </label>
         {!isRegister && <Link to="/forgot-password">{t('Забыли пароль?')}</Link>}

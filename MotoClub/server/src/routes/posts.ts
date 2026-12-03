@@ -9,6 +9,7 @@ postsRouter.get('/api/posts', optionalAuth, handle(async (req, res) => { res.jso
 postsRouter.post('/api/posts', requireAuth, handle(async (req, res) => { res.status(201).json({ post: await posts.savePost(req.userId!, req.body ?? {}) }); }));
 postsRouter.get('/api/posts/:id', optionalAuth, handle(async (req, res) => { res.json({ post: await posts.getPost(String(req.params.id), req.userId) }); }));
 postsRouter.patch('/api/posts/:id', requireAuth, handle(async (req, res) => { res.json({ post: await posts.savePost(req.userId!, req.body ?? {}, String(req.params.id)) }); }));
+postsRouter.patch('/api/posts/:id/moderation', requireAuth, handle(async (req, res) => { res.json({ post: await posts.reviewPost(req.userId!, String(req.params.id), req.body ?? {}) }); }));
 postsRouter.delete('/api/posts/:id', requireAuth, handle(async (req, res) => { await posts.deletePost(req.userId!, String(req.params.id)); res.sendStatus(204); }));
 postsRouter.put('/api/posts/:id/reaction', requireAuth, handle(async (req, res) => { res.json({ post: await posts.reactPost(req.userId!, String(req.params.id), req.body?.kind) }); }));
 postsRouter.put('/api/posts/:id/saved', requireAuth, handle(async (req, res) => { await posts.saveBookmark(req.userId!, String(req.params.id), true); res.sendStatus(204); }));

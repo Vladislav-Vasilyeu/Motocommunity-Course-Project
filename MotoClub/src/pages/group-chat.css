@@ -43,3 +43,19 @@
   .mc-chat-layout .mc-messages-page .mc-dialog-sidebar, .mc-chat-layout .mc-messages-page .group-list-panel { flex:none; overflow:visible; }
   .mc-chat-layout .conversation-panel { padding:8px; }
 }
+
+/* Group member management uses compact identity/action rows. */
+.mc-group-settings-page .group-management { gap:16px; }
+.mc-group-settings-page .group-rename-form { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px; }
+.mc-group-settings-page .group-rename-form label { flex:1 1 200px; min-width:0; }
+.mc-group-settings-page .group-rename-form > .button { width:auto; min-height:44px; }
+.mc-group-settings-page .group-members { gap:0; margin-top:10px; }
+.mc-group-settings-page .group-members > li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--border); min-width:0; }
+.mc-group-settings-page .group-member-identity { display:flex; flex:1 1 160px; align-items:center; gap:10px; min-width:0; color:var(--text); text-decoration:none; }
+.mc-group-settings-page .group-member-identity .mc-avatar { flex:none; width:36px; height:36px; }
+.mc-group-settings-page .group-member-identity > :is(strong,span) { min-width:0; overflow-wrap:anywhere; }
+.mc-group-settings-page .group-member-identity small { display:block; margin-top:3px; font-size:11px; color:var(--text-muted); }
+.mc-group-settings-page .group-members .button { width:auto; min-height:44px; padding:0 12px; font-size:12px; }
+.mc-group-settings-page .group-member-actions { margin-left:auto; justify-content:flex-end; }
+.mc-group-settings-page .group-add-members { padding:12px; background:var(--surface-raised); border:1px solid var(--border); border-radius:10px; }
+.mc-group-settings-page .group-management > .button { justify-self:start; width:auto; }

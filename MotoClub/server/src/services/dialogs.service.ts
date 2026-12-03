@@ -29,6 +29,15 @@ export async function listDialogs(userId: string) {
   });
 }
 
+// A person who starts a conversation consents to replies in that conversation.
+// This does not open first contact with a restricted recipient, blocked or service accounts.
+export async function canSendDirectMessage(senderId: string, recipientId: string) {
+  const users = await prisma.user.findMany({ where: { id: { in: [senderId, recipientId] }, isBlocked: false, role: { not: "ADMIN" } }, select: { id: true } });
+  if (senderId === recipientId || users.length !== 2) return false;
+  if (await canContact(senderId, recipientId, "directPolicy")) return true;
+  return Boolean(await prisma.message.findFirst({ where: { senderId: recipientId, recipientId: senderId }, select: { id: true } }));
+}
+
 export async function getDialogHistory(userId: string, peerId: string, cursor?: string) {
   const pair = dialogPair(userId, peerId);
   const [user, dialog] = await Promise.all([
@@ -66,7 +75,7 @@ export async function getDialogHistory(userId: string, peerId: string, cursor?: 
 }
 
 export async function sendMessage(senderId: string, recipientId: string, content: string) {
-  if (!await canContact(senderId, recipientId, "directPolicy")) return "forbidden" as const;
+  if (!await canSendDirectMessage(senderId, recipientId)) return "forbidden" as const;
   const pair = dialogPair(senderId, recipientId);
   const message = await prisma.$transaction(async (tx) => {
     const recipient = await tx.user.findUnique({ where: { id: recipientId }, select: { id: true } });

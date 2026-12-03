@@ -1,3 +1,4 @@
+import { confirmAction } from '../../shared/confirm'
 import AutoTextarea from '../../shared/AutoTextarea'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
@@ -115,8 +116,8 @@ export default function NotificationCenter() {
   useEffect(() => {
     if (!open) return
     panel.current?.focus()
-    function outside(event: PointerEvent) { if (!wrapper.current?.contains(event.target as Node)) setOpen(false) }
-    function keyboard(event: KeyboardEvent) { if (event.key === 'Escape') { event.preventDefault(); setOpen(false); bell.current?.focus() } }
+    function outside(event: PointerEvent) { if (!document.querySelector('dialog[open]') && !wrapper.current?.contains(event.target as Node)) setOpen(false) }
+    function keyboard(event: KeyboardEvent) { if (!document.querySelector('dialog[open]') && event.key === 'Escape') { event.preventDefault(); setOpen(false); bell.current?.focus() } }
     document.addEventListener('pointerdown', outside); document.addEventListener('keydown', keyboard)
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', keyboard) }
   }, [open])
@@ -130,9 +131,20 @@ export default function NotificationCenter() {
     } catch (cause) { if (alive.current && !controller.signal.aborted) setError(getErrorMessage(cause)) }
     finally { mutations.current.delete(controller); if (alive.current) setBusy(false) }
   }
+  async function clear() {
+    if (busy || !data?.notifications.length || !await confirmAction(c('Очистить историю уведомлений? Сообщения и заявки останутся.'), { confirmLabel: c('Очистить'), danger: true })) return
+    if (!alive.current) return
+    setBusy(true); setError('')
+    const controller = new AbortController(); mutations.current.add(controller)
+    try {
+      await api('/api/notifications', { method:'DELETE', signal:controller.signal })
+      if (alive.current) { setToasts([]); reload() }
+    } catch (cause) { if (alive.current && !controller.signal.aborted) setError(getErrorMessage(cause)) }
+    finally { mutations.current.delete(controller); if (alive.current) setBusy(false) }
+  }
   return <div className="mc-notice-center" ref={wrapper}>
     <button ref={bell} className="mc-header-control" aria-label={c('Уведомления')} aria-expanded={open} aria-controls="notification-panel" onClick={() => setOpen(value => !value)}><Icon name="bell"/>{Boolean(data?.unreadCount) && <span className="count-badge">{data!.unreadCount > 99 ? '99+' : data!.unreadCount}</span>}</button>
-    {open && <section ref={panel} tabIndex={-1} id="notification-panel" className="mc-notice-panel" aria-label={c('Уведомления')}><div className="mc-notice-heading"><h2>{c('Уведомления')}</h2><button className="mc-notice-read-all" disabled={busy || !data?.unreadCount} onClick={() => void mark()}>{c('Прочитать все')}</button><button className="mc-notice-close" aria-label={c('Закрыть')} onClick={() => { setOpen(false); bell.current?.focus() }}>×</button></div>
+    {open && <section ref={panel} tabIndex={-1} id="notification-panel" className="mc-notice-panel" aria-label={c('Уведомления')}><div className="mc-notice-heading"><h2>{c('Уведомления')}</h2><button className="mc-notice-read-all" disabled={busy || !data?.unreadCount} onClick={() => void mark()}>{c('Прочитать все')}</button><button className="mc-notice-clear" title={c('Очистить')} aria-label={c('Очистить')} disabled={busy || !data?.notifications.length} onClick={() => void clear()}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button><button className="mc-notice-close" aria-label={c('Закрыть')} onClick={() => { setOpen(false); bell.current?.focus() }}>×</button></div>
       {loading && <p role="status">{c('Загружаем…')}</p>}{error && <div role="alert"><p>{error}</p><button onClick={reload}>{c('Повторить')}</button></div>}
       {!loading && !error && !data?.notifications.length && <p>{c('Пока нет уведомлений')}</p>}
       <ul>{data?.notifications.slice(0, noticeLimit).map(notice => <li key={notice.id} className={notice.readAt ? '' : 'mc-notice-unread'}><Link to={notice.link} onClick={() => { void mark(notice.id); setOpen(false) }}>

@@ -37,3 +37,5 @@
 
 .mc-notice-panel button, .mc-notice-actions button, .mc-notice-actions a { min-height:44px; }
 .mc-notice-close { min-width:44px;min-height:44px; }
+
+.mc-notice-heading .mc-notice-clear { display:grid;place-items:center;flex:none;width:44px;min-width:44px;height:44px;padding:0; }

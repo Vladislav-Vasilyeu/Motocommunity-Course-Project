@@ -43,6 +43,7 @@ async function serializePost(post: PostWithRelations, counts: Map<string, Reacti
     reactionCounts: counts.get(post.id) ?? { likes: 0, dislikes: 0 },
     isSaved: savedBy.length > 0,
     canModerate: viewerId ? await canModeratePost(viewerId, data) : false,
+    canReview: viewerId && data.communityId ? await canReviewCommunityPosts(viewerId, data.communityId) : false,
   };
 }
 export async function getPost(id: string, viewerId?: string) {
@@ -55,7 +56,19 @@ export async function listPosts(viewerId: string | undefined, query: Record<stri
   const page = Math.min(10000, Math.max(1, Math.floor(Number(query.page) || 1)));
   const take = Math.min(50, Math.max(1, Math.floor(Number(query.limit) || 20)));
   const filters: Prisma.PostWhereInput[] = [await visiblePostsWhere(viewerId)];
-  if (typeof query.communityId === 'string') filters.push({ communityId: query.communityId });
+  if (typeof query.communityId === 'string' && query.communityId) {
+    filters.push({ communityId: query.communityId });
+    if (query.review === '1') {
+      if (!viewerId || !await canReviewCommunityPosts(viewerId, query.communityId)) throw new ContentError(403, 'FORBIDDEN', 'Недостаточно прав');
+      filters.push({ moderationStatus: 'PENDING' });
+    } else if (query.submissions === '1') {
+      if (!viewerId) throw new ContentError(401, 'UNAUTHORIZED', 'Войдите в аккаунт');
+      filters.push({ authorId: viewerId });
+    } else filters.push({ moderationStatus: 'APPROVED' });
+  } else {
+    // Club publications live only in their club, including pending author submissions.
+    filters.push({ communityId: null, moderationStatus: 'APPROVED' });
+  }
   if (typeof query.authorId === 'string') filters.push({ authorId: query.authorId });
   if (search) filters.push({ OR: [{ content: { contains: search, mode: 'insensitive' } }, { author: { displayName: { contains: search, mode: 'insensitive' } } }, { community: { name: { contains: search, mode: 'insensitive' } } }] });
   if (query.following === '1') {
@@ -71,6 +84,14 @@ export async function listPosts(viewerId: string | undefined, query: Record<stri
   const counts = await reactionCountsForPosts(posts.map(post => post.id));
   return { posts: await Promise.all(posts.map(post => serializePost(post, counts, viewerId))), hasMore: rows.length > take, page };
 }
+export async function canReviewCommunityPosts(userId: string, communityId: string) {
+  const actor = await prisma.user.findUnique({ where: { id: userId }, select: { isBlocked: true, role: true } });
+  if (!actor || actor.isBlocked || actor.role === 'ADMIN') return false;
+  const community = await prisma.community.findUnique({ where: { id: communityId }, select: { ownerId: true } });
+  if (community?.ownerId === userId) return true;
+  const member = await prisma.communityMember.findUnique({ where: { communityId_userId: { communityId, userId } }, select: { status: true, role: true } });
+  return member?.status === 'ACTIVE' && (member.role === 'OWNER' || member.role === 'MODERATOR');
+}
 export async function canModeratePost(userId: string, post: { authorId: string; communityId: string | null }) {
   if (post.authorId === userId) return true;
   if ((await prisma.user.findUnique({ where: { id: userId }, select: { role: true } }))?.role === 'ADMIN') return true;
@@ -80,10 +101,10 @@ export async function canModeratePost(userId: string, post: { authorId: string; 
   const member = await prisma.communityMember.findUnique({ where: { communityId_userId: { communityId: post.communityId, userId } } });
   return member?.status === 'ACTIVE' && ['OWNER', 'MODERATOR'].includes(member.role);
 }
-async function communityPosting(userId: string, communityId: string) {
-  const community = await prisma.community.findUnique({ where: { id: communityId }, select: { ownerId: true } });
+async function communityPosting(userId: string, communityId: string, db: Prisma.TransactionClient = prisma) {
+  const community = await db.community.findUnique({ where: { id: communityId }, select: { ownerId: true } });
   if (!community) throw new ContentError(404, 'NOT_FOUND', 'Сообщество не найдено');
-  const member = await prisma.communityMember.findUnique({ where: { communityId_userId: { communityId, userId } } });
+  const member = await db.communityMember.findUnique({ where: { communityId_userId: { communityId, userId } } });
   if (member?.status === 'BANNED' || (community.ownerId !== userId && member?.status !== 'ACTIVE')) throw new ContentError(403, 'FORBIDDEN', 'Публикация доступна участникам сообщества');
 }
 function input(body: Record<string, unknown>, fallbackVisibility: Visibility) {
@@ -95,13 +116,19 @@ function input(body: Record<string, unknown>, fallbackVisibility: Visibility) {
 }
 export async function savePost(userId: string, body: Record<string, unknown>, id?: string) {
   await activeUser(userId);
+  if (body.communityId !== undefined && body.communityId !== null && (typeof body.communityId !== 'string' || !body.communityId.trim() || body.communityId.length > 200)) throw new ContentError(400, 'INVALID_POST', 'Укажите корректный клуб');
   const existing = id ? await prisma.post.findUnique({ where: { id } }) : null;
   if (id && (!existing || existing.authorId !== userId)) throw new ContentError(404, 'NOT_FOUND', 'Публикация не найдена');
-  const communityId = existing?.communityId ?? (typeof body.communityId === 'string' ? body.communityId : null);
+  if (existing && body.communityId !== undefined && body.communityId !== existing.communityId) throw new ContentError(400, 'INVALID_POST', 'Нельзя переместить опубликованную запись в другой раздел');
+  const communityId = existing ? existing.communityId : (typeof body.communityId === 'string' ? body.communityId : null);
   if (communityId) await communityPosting(userId, communityId);
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { postVisibility: true } });
-  const data = input({ ...body, content: body.content ?? existing?.content, mediaIds: body.mediaIds ?? (existing ? (await prisma.mediaAsset.findMany({ where: { postId: id }, select: { id: true } })).map(row => row.id) : []) }, existing?.visibility ?? user.postVisibility);
+  const data = input({ ...body, ...(communityId ? { visibility: 'PUBLIC' } : {}), content: body.content ?? existing?.content, mediaIds: body.mediaIds ?? (existing ? (await prisma.mediaAsset.findMany({ where: { postId: id }, select: { id: true } })).map(row => row.id) : []) }, existing?.visibility ?? user.postVisibility);
   const postId = await prisma.$transaction(async tx => {
+    if (communityId) {
+      await tx.$queryRaw`SELECT id FROM "Community" WHERE id = ${communityId} FOR UPDATE`;
+      await communityPosting(userId, communityId, tx);
+    }
     const attached = existing ? await tx.mediaAsset.findMany({ where: { postId: existing.id }, select: { id: true } }) : [];
     await lockMedia(tx, [...data.ids, ...attached.map(asset => asset.id)]);
     if ((await Promise.all(data.ids.map(mediaId => isReservedMedia(tx, mediaId)))).some(Boolean)) throw new ContentError(400, 'INVALID_MEDIA', 'Фото профиля нельзя прикрепить к публикации');
@@ -109,7 +136,7 @@ export async function savePost(userId: string, body: Record<string, unknown>, id
       const owned = await tx.mediaAsset.count({ where: { id: { in: data.ids }, ownerId: userId, motorcycleId: null, listingId: null, OR: [{ postId: null }, ...(id ? [{ postId: id }] : [])] } });
       if (owned !== data.ids.length) throw new ContentError(403, 'FORBIDDEN', 'Недопустимые вложения');
     }
-    const post = existing ? await tx.post.update({ where: { id: existing.id }, data: { content: data.content, visibility: data.visibility } }) : await tx.post.create({ data: { authorId: userId, communityId, content: data.content, visibility: data.visibility } });
+    const post = existing ? await tx.post.update({ where: { id: existing.id }, data: { content: data.content, visibility: data.visibility, ...(communityId ? { moderationStatus: 'PENDING', moderationNote: '', moderatedAt: null } : {}) } }) : await tx.post.create({ data: { authorId: userId, communityId, content: data.content, visibility: data.visibility, moderationStatus: communityId ? 'PENDING' : 'APPROVED' } });
     await tx.mediaAsset.updateMany({ where: { postId: post.id, id: { notIn: data.ids } }, data: { postId: null } });
     if (data.ids.length) {
       const claimed = await tx.mediaAsset.updateMany({ where: { id: { in: data.ids }, ownerId: userId, motorcycleId: null, listingId: null, OR: [{ postId: null }, { postId: post.id }] }, data: { postId: post.id } });
@@ -127,7 +154,8 @@ export async function deletePost(userId: string, id: string) {
   await prisma.$transaction([prisma.mediaAsset.updateMany({ where: { postId: id }, data: { postId: null } }), prisma.post.delete({ where: { id } })]);
 }
 export async function reactPost(userId: string, id: string, kind: unknown) {
-  await activeUser(userId); await getPost(id, userId);
+  await activeUser(userId); const post = await getPost(id, userId);
+  if (post.moderationStatus !== 'APPROVED') throw new ContentError(409, 'POST_NOT_APPROVED', 'Публикация ещё не одобрена');
   if (kind === null) await prisma.postReaction.deleteMany({ where: { postId: id, userId } });
   else {
     if (kind !== 'LIKE' && kind !== 'DISLIKE') throw new ContentError(400, 'INVALID_REACTION', 'Выберите реакцию');
@@ -136,7 +164,8 @@ export async function reactPost(userId: string, id: string, kind: unknown) {
   return getPost(id, userId);
 }
 export async function saveBookmark(userId: string, id: string, saved: boolean) {
-  await activeUser(userId); await getPost(id, userId);
+  await activeUser(userId); const post = await getPost(id, userId);
+  if (post.moderationStatus !== 'APPROVED') throw new ContentError(409, 'POST_NOT_APPROVED', 'Публикация ещё не одобрена');
   if (saved) await prisma.savedPost.upsert({ where: { postId_userId: { postId: id, userId } }, create: { postId: id, userId }, update: {} });
   else await prisma.savedPost.deleteMany({ where: { postId: id, userId } });
 }
@@ -162,11 +191,11 @@ export async function changeComment(userId: string, postId: string, content: unk
   if (parentId !== undefined && parentId !== null && (typeof parentId !== 'string' || !parentId)) throw new ContentError(400, 'INVALID_COMMENT', 'Некорректный родительский комментарий');
   const text = typeof content === 'string' ? content.trim() : '';
   if (!remove && (!text || text.length > 2000)) throw new ContentError(400, 'INVALID_COMMENT', 'Комментарий от 1 до 2000 символов');
-  const canRemove = remove && await canModeratePost(userId, post);
+  if (post.moderationStatus !== 'APPROVED') throw new ContentError(409, 'POST_NOT_APPROVED', 'Публикация ещё не одобрена');
   for (let attempt = 0; ; attempt++) {
     try { return await prisma.$transaction(async tx => {
     const existing = commentId ? await tx.postComment.findFirst({ where: { id: commentId, postId } }) : null;
-    if (commentId && (!existing || existing.deletedAt || (existing.authorId !== userId && !canRemove))) throw new ContentError(403, 'FORBIDDEN', 'Недостаточно прав');
+    if (commentId && (!existing || existing.deletedAt || existing.authorId !== userId)) throw new ContentError(403, 'FORBIDDEN', 'Недостаточно прав');
     if (remove && existing) {
       const replies = await tx.postComment.count({ where: { parentId: existing.id } });
       if (replies) await tx.postComment.update({ where: { id: existing.id }, data: { content: '', deletedAt: new Date() } });
@@ -195,4 +224,30 @@ export async function changeComment(userId: string, postId: string, content: unk
       throw error;
     }
   }
+}
+
+export async function reviewPost(userId: string, id: string, body: Record<string, unknown>) {
+  await activeUser(userId);
+  const action = body.action;
+  const note = typeof body.note === 'string' ? body.note.trim() : '';
+  if ((action !== 'APPROVE' && action !== 'REJECT') || note.length > 1000 || (action === 'REJECT' && note.length < 3)) throw new ContentError(400, 'INVALID_MODERATION', 'Укажите причину отклонения от 3 до 1000 символов');
+  const version = typeof body.updatedAt === 'string' ? new Date(body.updatedAt) : null;
+  if (!version || !Number.isFinite(version.getTime())) throw new ContentError(400, 'INVALID_MODERATION', 'Обновите публикацию перед рассмотрением');
+  const post = await prisma.post.findUnique({ where: { id }, select: { communityId: true, updatedAt: true } });
+  if (post && post.updatedAt.getTime() !== version.getTime()) throw new ContentError(409, 'POST_NOT_PENDING', 'Публикация уже рассмотрена или изменена');
+  if (!post?.communityId || !await canReviewCommunityPosts(userId, post.communityId)) throw new ContentError(403, 'FORBIDDEN', 'Недостаточно прав');
+  // Recheck the membership while holding the same club lock as member role changes.
+  await prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM "Community" WHERE id = ${post.communityId} FOR UPDATE`;
+    const community = await tx.community.findUnique({ where: { id: post.communityId! }, select: { ownerId: true } });
+    const member = await tx.communityMember.findUnique({ where: { communityId_userId: { communityId: post.communityId!, userId } }, select: { status: true, role: true } });
+    if (community?.ownerId !== userId && !(member?.status === 'ACTIVE' && ['OWNER', 'MODERATOR'].includes(member.role))) throw new ContentError(403, 'FORBIDDEN', 'Недостаточно прав');
+    const result = await tx.post.updateMany({ where: { id, communityId: post.communityId, moderationStatus: 'PENDING', updatedAt: post.updatedAt }, data: { moderationStatus: action === 'APPROVE' ? 'APPROVED' : 'REJECTED', moderationNote: note, moderatedAt: new Date() } });
+    if (!result.count) throw new ContentError(409, 'POST_NOT_PENDING', 'Публикация уже рассмотрена или изменена');
+  });
+  // The reviewer may lose visibility after approving/rejecting a private submission.
+  // Return the reviewed version under the permission already checked above.
+  const reviewed = await prisma.post.findUnique({ where: { id }, include: includePost(userId) });
+  if (!reviewed) throw new ContentError(404, 'NOT_FOUND', 'Публикация не найдена');
+  return serializePost(reviewed, await reactionCountsForPosts([id]), userId);
 }

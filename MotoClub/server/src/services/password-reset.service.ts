@@ -1,12 +1,15 @@
+import { validPassword } from '../lib/password-policy.js';
 import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "../db/client.js";
-import { hashPassword } from "../lib/auth.js";
+import { hashPassword, verifyPassword } from "../lib/auth.js";
 import { passwordResetMail } from "./mail.service.js";
 import { disconnectUser } from "./realtime.js";
 
 const tokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
 export class PasswordResetUnavailable extends Error {}
 export class InvalidResetToken extends Error {}
+export class PasswordReused extends Error {}
+export class WeakPassword extends Error {}
 
 export async function requestPasswordReset(email: string) {
   const mail = passwordResetMail();
@@ -38,12 +41,14 @@ async function deliverReset(email: string, mail: NonNullable<ReturnType<typeof p
 }
 
 export async function resetPassword(token: string, password: string) {
+  if (!validPassword(password)) throw new WeakPassword();
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new InvalidResetToken();
   const passwordHash = await hashPassword(password);
   const userId = await prisma.$transaction(async tx => {
     const now = new Date();
     const reset = await tx.passwordResetToken.findUnique({ where: { tokenHash: tokenHash(token) }, include: { user: true } });
     if (!reset || reset.usedAt || reset.expiresAt <= now || reset.user.isBlocked) throw new InvalidResetToken();
+    if (reset.user.passwordHash && await verifyPassword(password, reset.user.passwordHash)) throw new PasswordReused();
     // Lock/update the user first; concurrent reset attempts cannot consume two tokens.
     const changed = await tx.user.updateMany({
       where: { id: reset.userId, sessionVersion: reset.user.sessionVersion, isBlocked: false },

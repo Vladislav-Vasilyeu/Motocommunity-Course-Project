@@ -1,7 +1,8 @@
+import { validPassword, passwordRequirements } from '../lib/password-policy.js';
 import { createHash } from "node:crypto";
 import { Router, type RequestHandler } from "express";
 import { sessionCookieOptions } from "../lib/auth.js";
-import { InvalidResetToken, PasswordResetUnavailable, requestPasswordReset, resetPassword } from "../services/password-reset.service.js";
+import { InvalidResetToken, PasswordReused, WeakPassword, PasswordResetUnavailable, requestPasswordReset, resetPassword } from "../services/password-reset.service.js";
 
 export const passwordResetRouter = Router();
 const buckets = new Map<string, { count: number; until: number }>();
@@ -36,7 +37,7 @@ passwordResetRouter.post("/api/auth/forgot-password", async (request, response, 
 });
 passwordResetRouter.post("/api/auth/reset-password", async (request, response, next) => {
   const { token, password, passwordConfirm } = request.body ?? {};
-  if (typeof password !== "string" || password.length < 10 || password.length > 128) { response.status(400).json({ error: { code: "INVALID_PASSWORD", message: "Пароль должен содержать от 10 до 128 символов" } }); return; }
+  if (!validPassword(password)) { response.status(400).json({ error: { code: "WEAK_PASSWORD", message: passwordRequirements } }); return; }
   if (password !== passwordConfirm) { response.status(400).json({ error: { code: "PASSWORD_MISMATCH", message: "Пароли не совпадают" } }); return; }
   try {
     await resetPassword(typeof token === "string" ? token : "", password);
@@ -44,6 +45,8 @@ passwordResetRouter.post("/api/auth/reset-password", async (request, response, n
     response.clearCookie("motoclub_session", { httpOnly, secure, sameSite, path });
     response.status(204).end();
   } catch (error) {
+    if (error instanceof PasswordReused) { response.status(400).json({error:{code:"PASSWORD_REUSED",message:"Новый пароль должен отличаться от текущего"}}); return; }
+    if (error instanceof WeakPassword) { response.status(400).json({error:{code:"WEAK_PASSWORD",message:passwordRequirements}}); return; }
     if (error instanceof InvalidResetToken) { response.status(400).json({ error: { code: "INVALID_RESET_TOKEN", message: "Ссылка недействительна, уже использована или срок её действия истёк. Запросите новую." } }); return; }
     next(error);
   }

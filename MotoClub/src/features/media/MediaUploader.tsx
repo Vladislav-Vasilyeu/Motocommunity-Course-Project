@@ -3,11 +3,13 @@ import { api, API_URL, getErrorMessage } from '../../shared/api'
 import { useLocale } from '../../shared/i18n'
 import { p } from '../posts/copy'
 import './media.css'
+import ImagePreview from './ImagePreview'
 
 export type MediaItem = { id: string; mimeType: string; originalName?: string; size?: number; url?: string }
 export function mediaUrl(item: MediaItem) { return `${API_URL}/api/media/${encodeURIComponent(item.id)}` }
 export function MediaGallery({ items }: { items: MediaItem[] }) {
-  return <div className="mc-media-gallery">{items.map(item => <figure key={item.id}>{item.mimeType.startsWith('video/') ? <video src={mediaUrl(item)} controls preload="metadata" playsInline crossOrigin="use-credentials" aria-label={item.originalName || p('Фото и видео')}/> : <a href={mediaUrl(item)} target="_blank" rel="noreferrer"><img src={mediaUrl(item)} crossOrigin="use-credentials" alt={item.originalName || p('Фото')} loading="lazy"/></a>}</figure>)}</div>
+  const [selected, setSelected] = useState<MediaItem | null>(null)
+  return <><div className="mc-media-gallery">{items.map(item => <figure key={item.id}>{item.mimeType.startsWith('video/') ? <video src={mediaUrl(item)} controls preload="metadata" playsInline crossOrigin="use-credentials" aria-label={item.originalName || p('Фото и видео')}/> : <button type="button" className="mc-image-trigger" aria-label={`${p('Фото')}: ${item.originalName || p('Открыть')}`} onClick={() => setSelected(item)}><img src={mediaUrl(item)} crossOrigin="use-credentials" alt={item.originalName || p('Фото')} loading="lazy"/></button>}</figure>)}</div>{selected && <ImagePreview src={mediaUrl(selected)} label={selected.originalName || p('Фото')} close={() => setSelected(null)}/>}</>
 }
 export default function MediaUploader({ value, onChange, disabled = false, maxFiles = 8, accept = 'all', onBusyChange }: { value: MediaItem[]; onChange: (items: MediaItem[]) => void; disabled?: boolean; maxFiles?: number; accept?: 'images' | 'all'; onBusyChange?: (busy: boolean) => void }) {
   useLocale()

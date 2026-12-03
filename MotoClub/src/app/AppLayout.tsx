@@ -23,7 +23,6 @@ const personalLinks = [
   { to: '/saved', label: 'Сохранённые публикации', icon: 'bookmark' },
   { to: '/garage', label: 'Мой гараж', icon: 'bike' },
   { to: '/friends', label: 'Друзья', icon: 'users' },
-  { to: '/travel', label: 'Мотопутешествия', icon: 'route' },
   { to: '/reports', label: 'Мои жалобы', icon: 'flag' },
 ]
 

@@ -6,7 +6,7 @@ export class ReportError extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
 }
 export const reportTargets = ["USER", "POST", "COMMENT", "LISTING", "COMMUNITY"] as const;
-export const reportActions = ["DISMISS", "RESOLVE", "DELETE_TARGET"] as const;
+export const reportActions = ["DISMISS", "RESOLVE", "DELETE_TARGET", "BLOCK_USER"] as const;
 export type ReportAction = typeof reportActions[number];
 
 async function targetSummary(db: Prisma.TransactionClient, type: ReportTargetType, id: string, postScope?: Prisma.PostWhereInput) {
@@ -70,14 +70,24 @@ export async function moderationQueue(userId: string, status?: ReportStatus, opt
   return { reports: reports.map(report => ({ ...report, ...(report.targetType === 'COMMENT' ? { targetPostId: postsByComment.get(report.targetId) } : {}) })), pagination: { page, pageSize, total, totalPages } };
 }
 export async function reviewReport(userId: string, id: string, action: ReportAction, note: string) {
+  if (note.trim().length < 10 || note.length > 1000) throw new ReportError(400, 'INVALID_REPORT_NOTE', 'Опишите решение: от 10 до 1000 символов');
   return prisma.$transaction(async db => {
     const allowed=await scope(db,userId);
     const report = await db.report.findFirst({ where: {AND:[{id},allowed]} });
     if (!report) throw new ReportError(404, 'REPORT_NOT_FOUND', 'Жалоба не найдена или недоступна');
     const actor=await db.user.findUniqueOrThrow({where:{id:userId},select:{role:true}});
+    if (action === 'BLOCK_USER') {
+      if (actor.role !== 'ADMIN' || report.targetType !== 'USER') throw new ReportError(403, 'FORBIDDEN', 'Блокировка доступна администратору для жалобы на пользователя');
+      const target = await db.user.findUnique({ where: { id: report.targetId }, select: { role: true } });
+      if (!target || target.role === 'ADMIN' || report.targetId === userId) throw new ReportError(400, 'REPORT_ACTION_UNAVAILABLE', 'Этот аккаунт нельзя заблокировать');
+    }
     if (action === 'DELETE_TARGET' && (report.targetType === 'USER'||report.targetType==='COMMUNITY'&&actor.role!=='ADMIN')) throw new ReportError(400, 'REPORT_ACTION_UNAVAILABLE', 'Удаление этого объекта недоступно');
     const changed = await db.report.updateMany({ where: { id, status: 'PENDING' }, data: { status: action === 'DISMISS' ? 'DISMISSED' : 'RESOLVED', reviewerId: userId, reviewedAt: new Date(), action, note } });
     if (!changed.count) throw new ReportError(409, 'REPORT_ALREADY_REVIEWED', 'Жалоба уже обработана');
+    if (action === 'BLOCK_USER') {
+      const blocked = await db.user.updateMany({ where: { id: report.targetId, role: { not: 'ADMIN' } }, data: { isBlocked: true, blockReason: note.trim(), sessionVersion: { increment: 1 } } });
+      if (!blocked.count) throw new ReportError(409, 'REPORT_ACTION_UNAVAILABLE', 'Этот аккаунт нельзя заблокировать');
+    }
     if (action === 'DELETE_TARGET') {
       if (report.targetType === 'POST') await db.post.deleteMany({ where: { id: report.targetId } });
       if (report.targetType === 'COMMENT') {

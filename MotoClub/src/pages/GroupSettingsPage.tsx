@@ -7,6 +7,8 @@ import { t, useLocale } from '../shared/i18n'
 import { EmptyState, ErrorState, LoadingState } from '../shared/ui'
 import { useDebouncedValue, usePageResource } from './usePageResource'
 import { useRealtimeEvent } from '../features/realtime/useRealtimeEvent'
+import Avatar from '../shared/Avatar'
+import { confirmAction } from '../shared/confirm'
 import { chatText as c } from '../features/realtime/copy'
 import type { GroupHistory } from '../features/realtime/types'
 
@@ -35,6 +37,7 @@ export default function GroupSettingsPage() {
   useRealtimeEvent('connect', resource.reload)
   async function operation(path:string, method:string, body?:object, leave=false) {
     if(pending) return
+    if ((method === 'DELETE' || path === '/owner' || leave) && !await confirmAction(c(leave ? 'Выйти из группы' : path === '/owner' ? 'Передать права' : 'Удалить участника'), { danger: method === 'DELETE' || leave })) return
     const requestKey = key
     setBusy(key); setError({key,text:''})
     try {
@@ -52,9 +55,9 @@ export default function GroupSettingsPage() {
     {error.key === key && error.text && <ErrorState message={error.text}/>}
     {resource.loading ? <LoadingState/> : resource.error ? <ErrorState message={resource.error} onRetry={resource.reload}/> : data && <>
       <aside className="panel group-management"><h2>{c('Участники')} · {data.group.members.length}</h2>
-        {owner && <form onSubmit={event => { event.preventDefault(); void operation('', 'PATCH', { name: groupName.trim() }) }}><label>{c('Название группы')}<input required maxLength={100} value={groupName} onChange={event => setName({ key, value: event.target.value })}/></label><button className="button button-secondary" disabled={pending || !groupName.trim()}>{c('Переименовать')}</button></form>}
-        <ul className="group-members">{data.group.members.map(item => <li key={item.userId}><Link to={`/users/${item.userId}`}>{item.user.displayName}</Link>{item.userId === data.group.ownerId && <small>{c('Владелец')}</small>}{owner && item.userId !== user.id && <div className="group-member-actions"><button className="button button-secondary" disabled={pending} onClick={() => void operation('/owner', 'POST', { userId: item.userId })}>{c('Передать права')}</button><button className="button button-quiet" disabled={pending} onClick={() => void operation(`/members/${encodeURIComponent(item.userId)}`, 'DELETE')}>{c('Удалить участника')}</button></div>}</li>)}</ul>
-        {owner && <div><label>{c('Найти участника')}<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={t('Введите минимум два символа.')}/></label>{people.loading ? <LoadingState/> : people.error ? <ErrorState message={people.error} onRetry={people.reload}/> : people.data && <ul className="group-members">{people.data.users.filter(person => !data.group.members.some(item => item.userId === person.id)).map(person => <li key={person.id}><span>{person.displayName}</span><button className="button button-secondary" disabled={pending} onClick={() => void operation('/members', 'POST', { userId: person.id })}>{c('Добавить')}</button></li>)}{!people.data.users.some(person => !data.group.members.some(item => item.userId === person.id)) && <li>{t('Участники не найдены. Попробуйте другое имя.')}</li>}</ul>}</div>}
+        {owner && <form className="group-rename-form" onSubmit={event => { event.preventDefault(); void operation('', 'PATCH', { name: groupName.trim() }) }}><label>{c('Название группы')}<input required maxLength={100} disabled={pending} value={groupName} onChange={event => setName({ key, value: event.target.value })}/></label><button className="button button-secondary" disabled={pending || !groupName.trim()}>{c('Переименовать')}</button></form>}
+        <ul className="group-members">{data.group.members.map(item => <li key={item.userId}><Link className="group-member-identity" to={`/users/${item.userId}`}><Avatar name={item.user.displayName}/><span><strong>{item.user.displayName}</strong>{item.userId === data.group.ownerId && <small>{c('Владелец')}</small>}</span></Link>{owner && item.userId !== user.id && <div className="group-member-actions"><button className="button button-secondary" disabled={pending} onClick={() => void operation('/owner', 'POST', { userId: item.userId })}>{c('Передать права')}</button><button className="button button-quiet" disabled={pending} onClick={() => void operation(`/members/${encodeURIComponent(item.userId)}`, 'DELETE')}>{c('Удалить участника')}</button></div>}</li>)}</ul>
+        {owner && <div className="group-add-members"><label>{c('Найти участника')}<input type="search" maxLength={100} disabled={pending} value={query} onChange={event => setQuery(event.target.value)} placeholder={t('Введите минимум два символа.')}/></label>{people.loading ? <LoadingState/> : people.error ? <ErrorState message={people.error} onRetry={people.reload}/> : people.data && <ul className="group-members">{people.data.users.filter(person => !data.group.members.some(item => item.userId === person.id)).map(person => <li key={person.id}><span className="group-member-identity"><Avatar name={person.displayName}/><strong>{person.displayName}</strong></span><button className="button button-secondary" disabled={pending} onClick={() => void operation('/members', 'POST', { userId: person.id })}>{c('Добавить')}</button></li>)}{!people.data.users.some(person => !data.group.members.some(item => item.userId === person.id)) && <li>{t('Участники не найдены. Попробуйте другое имя.')}</li>}</ul>}</div>}
         {owner && data.group.members.length > 1 && <p className="feature-muted">{c('Сначала передайте права владельца другому участнику.')}</p>}
         <button className="button button-secondary" disabled={pending || (owner && data.group.members.length > 1)} onClick={() => void operation('/leave', 'POST', undefined, true)}>{c('Выйти из группы')}</button>
       </aside>

@@ -54,3 +54,9 @@ export async function readAllNotifications(recipientId: string) {
 export async function publishNotifications(recipientId: string) {
   await notifyUser(recipientId, "notification", { changed: true });
 }
+
+/** Clears only the signed-in recipient's history; source messages are retained. */
+export async function clearNotifications(recipientId: string) {
+  await prisma.notification.deleteMany({ where: { recipientId } });
+  await publishNotifications(recipientId);
+}

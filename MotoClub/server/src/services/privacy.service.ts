@@ -19,8 +19,16 @@ export async function visiblePostsWhere(viewerId?: string): Promise<Prisma.PostW
   if (viewerId) {
     visibility.push({ authorId: viewerId });
     visibility.push({ visibility: 'FRIENDS', authorId: { in: await friendIds(viewerId) } });
+    // Reviewers must see submitted content even when the author's default is private.
+    // This exception is limited to pending posts in clubs they actually manage.
+    visibility.push({ moderationStatus: 'PENDING', community: { OR: [{ ownerId: viewerId }, { members: { some: { userId: viewerId, status: 'ACTIVE', role: { in: ['OWNER','MODERATOR'] } } } }] } });
   }
-  return { OR: visibility, author: { isBlocked: false, role: { not: 'ADMIN' } } };
+  const moderation: Prisma.PostWhereInput[] = [{ moderationStatus: 'APPROVED' }];
+  if (viewerId) {
+    moderation.push({ authorId: viewerId });
+    moderation.push({ community: { OR: [{ ownerId: viewerId }, { members: { some: { userId: viewerId, status: 'ACTIVE', role: { in: ['OWNER', 'MODERATOR'] } } } }] } });
+  }
+  return { AND: [{ OR: visibility }, { OR: moderation }], author: { isBlocked: false, role: { not: 'ADMIN' } } };
 }
 
 export async function canContact(senderId: string, recipientId: string, field: 'directPolicy' | 'groupPolicy') {

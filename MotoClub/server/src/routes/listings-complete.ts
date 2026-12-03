@@ -13,8 +13,10 @@ function input(body: Record<string, unknown>, existing?: { title: string; descri
   const field = (name: 'title' | 'description' | 'category' | 'city' | 'condition') => body[name] === undefined && existing ? existing[name] : text(body[name]);
   const title = field('title'), description = field('description'), category = field('category'), city = field('city');
   const condition = existing ? field('condition') : field('condition') || 'used';
-  const price = Number(body.price === undefined && existing ? existing.price : body.price);
-  if (title.length < 4 || title.length > 120 || description.length > 3000 || !category || category.length > 40 || !Number.isFinite(price) || price < 0 || price > 999999999 || city.length > 100 || !['new', 'used', 'for-parts'].includes(condition)) {
+  const rawPrice = body.price === undefined && existing ? String(existing.price) : body.price;
+  const validPriceType = typeof rawPrice === 'number' || typeof rawPrice === 'string' && /^\d+(?:\.\d{1,2})?$/.test(rawPrice.trim());
+  const price = validPriceType ? Number(rawPrice) : Number.NaN;
+  if (['title','description','category','city','condition'].some(key => body[key] !== undefined && typeof body[key] !== 'string') || body.status !== undefined && (typeof body.status !== 'string' || !['ACTIVE','CLOSED'].includes(body.status)) || title.length < 4 || title.length > 120 || description.length > 3000 || !category || category.length > 40 || !Number.isFinite(price) || price < 0 || price > 999999999 || Math.abs(price * 100 - Math.round(price * 100)) > 0.00001 || /[\u0000-\u001f\u007f]/.test(title + category + city) || city.length > 100 || !['new', 'used', 'for-parts'].includes(condition)) {
     throw new ListingError(existing ? 'Проверьте поля объявления' : 'Проверьте название, категорию, состояние и цену');
   }
   return { title, description, category, city, price, condition };
@@ -37,8 +39,10 @@ async function attach(tx: Prisma.TransactionClient, ownerId: string, listingId: 
 listingsCompleteRouter.get('/api/listings', optionalAuth, async (request, response) => {
   response.vary('Cookie');
   if (request.userId) response.setHeader('Cache-Control', 'private');
+  const mine = request.query.mine === '1';
+  if (mine && !request.userId) { response.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Войдите в аккаунт' } }); return; }
   const listings = await prisma.listing.findMany({
-    where: { status: 'ACTIVE', ...listingFilters(request.query) }, orderBy: { createdAt: 'desc' }, take: 50,
+    where: { ...listingFilters(request.query), ...(mine ? { sellerId: request.userId! } : { status: 'ACTIVE' }) }, orderBy: { createdAt: 'desc' }, take: 50,
     include: { ...include, favorites: request.userId ? { where: { userId: request.userId }, select: { userId: true } } : false },
   });
   response.json({ listings: listings.map(({ favorites, ...listing }) => ({ ...listing, isFavorite: Boolean(favorites?.length) })) });

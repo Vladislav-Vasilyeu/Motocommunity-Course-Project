@@ -1,3 +1,4 @@
+import { confirmAction } from '../shared/confirm'
 import AutoTextarea from '../shared/AutoTextarea'
 import { t, useLocale, getIntlLocale } from '../shared/i18n'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
@@ -162,8 +163,8 @@ function MaintenanceForm({ record, endpoint, journalUrl, reload }: {
     })
   }
 
-  function remove() {
-    if (!record || pending || !window.confirm(t("Удалить запись «{p0}»?", { p0: record.title }))) return
+  async function remove() {
+    if (!record || pending || !await confirmAction(t("Удалить запись «{p0}»?", { p0: record.title }))) return
     void change('deleted', { method: 'DELETE' })
   }
 

@@ -15,7 +15,7 @@ export default function PostEditorPage() {
   const [params] = useSearchParams()
   const { user, loading: authLoading } = useAuth()
   const navigate = useNavigate()
-  const communityId = params.get('communityId') || undefined
+  const communityId = id ? undefined : params.get('communityId') || undefined
   const authorId = params.get('authorId')
   const [post, setPost] = useState<RichPost | null>(null)
   const [loading, setLoading] = useState(Boolean(id))

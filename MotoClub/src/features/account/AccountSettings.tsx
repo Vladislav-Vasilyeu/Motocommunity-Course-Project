@@ -104,6 +104,7 @@ function PreferencesForm({ initial }: { initial: Preferences }) {
           "Видимость новых публикаций применяется при создании. Существующие публикации меняются отдельно.",
         )}
       </p>
+      <p className="field-wide muted">{t('Ограничение действует на новые обращения. Пользователи, которым вы уже написали, могут ответить.')}</p>
       {error && (
         <div className="field-wide">
           <ErrorState message={error} />
@@ -174,6 +175,7 @@ function PasswordForm() {
             <PasswordInput
               name="password"
               autoComplete="new-password"
+              strengthPolicy
               required
               minLength={10}
               maxLength={128}

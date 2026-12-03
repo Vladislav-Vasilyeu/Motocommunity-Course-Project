@@ -1,3 +1,4 @@
+import { confirmAction } from '../shared/confirm'
 import { t, useLocale, countLabel, getIntlLocale } from '../shared/i18n'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -31,7 +32,7 @@ function Participants({ trip, canManage, onCountChange }: { trip: Trip; canManag
     finally { setPending(false) }
   }
   async function remove(person: Participant) {
-    if (!window.confirm(t("Исключить участника «{p0}» из поездки?", { p0: person.user.displayName }))) return
+    if (!await confirmAction(t("Исключить участника «{p0}» из поездки?", { p0: person.user.displayName }))) return
     setPending(true); setError('')
     try {
       await api(`/api/trips/${trip.id}/participants/${person.user.id}`, { method: 'DELETE' })

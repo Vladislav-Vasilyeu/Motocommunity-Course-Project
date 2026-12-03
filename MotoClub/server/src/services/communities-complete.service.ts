@@ -55,13 +55,15 @@ export async function reviewApplication(id:string,userId:string,actorId:string,a
 export async function managed(id:string,userId:string,ownerOnly=false) { const a=await access(prisma,id,userId); if (!(ownerOnly?a.canEdit:a.canManage)) throw new CommunityError(403,'FORBIDDEN','Недостаточно прав в клубе'); return a; }
 export function clubInput(body: Record<string, unknown>) {
   const read=(key:string,max:number,required=false)=>{if(typeof body[key]!=='string' && body[key]!==undefined) throw new CommunityError(400,'INVALID_INPUT','Некорректное поле'); const value=typeof body[key]==='string'?(body[key] as string).trim():''; if(value.length>max || required&&value.length<3) throw new CommunityError(400,'INVALID_INPUT','Проверьте длину полей'); return value;};
-  return {name:read('name',80,true),city:read('city',100),description:read('description',1000),rules:read('rules',10000)};
+  const name=read('name',80,true).replace(/\s+/g,' ');
+  if(!/[\p{L}\p{N}]/u.test(name)||/[\u0000-\u001f\u007f]/u.test(name))throw new CommunityError(400,'INVALID_INPUT','Название клуба должно содержать буквы или цифры');
+  return {name,city:read('city',100),description:read('description',1000),rules:read('rules',10000)};
 }
 export function eventInput(body:Record<string,unknown>) { const title=typeof body.title==='string'?body.title.trim():''; const location=typeof body.location==='string'?body.location.trim():''; const description=typeof body.description==='string'?body.description.trim():''; const startsAt=new Date(String(body.startsAt)); const status=body.status??'PLANNED'; if(title.length<3||title.length>120||!location||location.length>300||description.length>5000||!Number.isFinite(startsAt.getTime())||!['PLANNED','COMPLETED','CANCELLED'].includes(String(status))) throw new CommunityError(400,'INVALID_EVENT','Проверьте название, место, дату и статус события'); return {title,location,description,startsAt,status:status as 'PLANNED'|'COMPLETED'|'CANCELLED'}; }
 
 // Validate and reserve the avatar within the same transaction as club text changes.
 export async function saveClub(userId:string, body:Record<string,unknown>, id?:string) {
- return prisma.$transaction(async db=>{
+ try { return await prisma.$transaction(async db=>{
   if(!id){await db.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;if(!await db.user.findFirst({where:{id:userId,role:{not:'ADMIN'},isBlocked:false},select:{id:true}}))throw new CommunityError(403,'FORBIDDEN','Служебной учётной записи нельзя создать клуб');}
   if(typeof body.avatarMediaId==='string')await lockMedia(db,[body.avatarMediaId]);
   if(id){await db.$queryRaw`SELECT id FROM "Community" WHERE id = ${id} FOR UPDATE`;const a=await access(db,id,userId);if(!a.canEdit)throw new CommunityError(403,'FORBIDDEN','Недостаточно прав в клубе');}
@@ -80,5 +82,8 @@ export async function saveClub(userId:string, body:Record<string,unknown>, id?:s
   }
   const data={...fields,...(avatarUrl!==undefined?{avatarUrl}:{})};
   return id?db.community.update({where:{id},data}):db.community.create({data:{...data,ownerId:userId,members:{create:{userId,role:'OWNER',status:'ACTIVE'}}}});
- });
+ }); } catch(error) {
+  if(error instanceof Prisma.PrismaClientKnownRequestError && error.code==='P2002')throw new CommunityError(409,'COMMUNITY_NAME_EXISTS','Клуб с таким названием уже существует');
+  throw error;
+ }
 }

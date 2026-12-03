@@ -1,3 +1,4 @@
+import { confirmAction } from '../../shared/confirm'
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api, getErrorMessage } from '../../shared/api'
@@ -69,7 +70,7 @@ export default function Comments({ post, onCountChange }: { post: RichPost; onCo
     finally { setBusy(false) }
   }
   async function remove(row: Comment) {
-    if (!confirm(p('Удалить комментарий?'))) return
+    if (!await confirmAction(p('Удалить комментарий?'), { danger:true, confirmLabel:p('Удалить') })) return
     setBusy(true); setError('')
     try {
       await api(`/api/posts/${post.id}/comments/${row.id}`, { method: 'DELETE' })
@@ -95,7 +96,7 @@ export default function Comments({ post, onCountChange }: { post: RichPost; onCo
             <div className="mc-comment-byline">{row.author.id ? <Link to={`/users/${row.author.id}`}><strong>{row.author.displayName}</strong></Link> : <strong>{p('Служебная учётная запись')}</strong>}<time dateTime={row.createdAt}>{formatDate(row.createdAt, { dateStyle: 'medium', timeStyle: 'short' })}</time></div>
             {!row.deletedAt && user && <CommentActions disabled={busy || loading}
               onEdit={user.id === row.authorId ? () => { setEditing(row); setReplying(null); setContent(row.content); focusEditor() } : undefined}
-              onDelete={user.id === row.authorId || post.canModerate ? () => void remove(row) : undefined}
+              onDelete={user.id === row.authorId ? () => void remove(row) : undefined}
               onReport={user.id !== row.authorId ? () => navigate(`/reports?${new URLSearchParams({ targetType: 'COMMENT', targetId: row.id })}`) : undefined}/>}
           </div>
           <p className={row.deletedAt ? 'mc-comment-deleted' : undefined}>{row.deletedAt ? p('Комментарий удалён') : row.content}</p>

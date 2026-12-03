@@ -1,3 +1,4 @@
+import { confirmAction } from '../shared/confirm'
 import { MediaGallery } from '../features/media/MediaUploader'
 import Icon from '../shared/Icon'
 import './reference-account.css'
@@ -15,7 +16,7 @@ export default function GaragePage() {
   const { user, loading: authLoading } = useAuth(); const [items, setItems] = useState<Motorcycle[]>([]); const [loading, setLoading] = useState(false); const [error, setError] = useState('')
   const load = useCallback(async () => { if (!user) return; setLoading(true); setError(''); try { setItems((await api<{ motorcycles: Motorcycle[] }>('/api/motorcycles')).motorcycles) } catch (err) { setError(getErrorMessage(err)) } finally { setLoading(false) } }, [user])
   useEffect(() => { void load() }, [load])
-  async function remove(bike: Motorcycle) { if (!window.confirm(t("Удалить {p0} {p1} из гаража?", { p0: bike.make, p1: bike.model }))) return; try { await api(`/api/motorcycles/${bike.id}`, { method: 'DELETE' }); setItems((list) => list.filter((item) => item.id !== bike.id)) } catch (err) { setError(getErrorMessage(err)) } }
+  async function remove(bike: Motorcycle) { if (!await confirmAction(t("Удалить {p0} {p1} из гаража?", { p0: bike.make, p1: bike.model }))) return; try { await api(`/api/motorcycles/${bike.id}`, { method: 'DELETE' }); setItems((list) => list.filter((item) => item.id !== bike.id)) } catch (err) { setError(getErrorMessage(err)) } }
   if (authLoading) return <LoadingState label={t("Проверяю вход…")}/>
   return <div className="mc-account-page mc-garage-page"><PageTitle eyebrow={t("Личное")} title={t("Мой гараж")} description={t("Храните список своей техники в одном месте.")} action={user && <Link className="button button-primary" to="/garage/new">{t("Добавить мотоцикл")}</Link>}/>{!user ? <div className="panel callout">{t("Войдите, чтобы открыть свой гараж.")}{' '}<Link to="/login">{t("Войти")}</Link></div> : <>
 

@@ -1,5 +1,6 @@
 import { getLocale } from '../../shared/i18n'
 const en: Record<string, string> = {
+  'Очистить':'Clear', 'Очистить историю уведомлений? Сообщения и заявки останутся.':'Clear notification history? Messages and requests will be kept.',
   'Показать ещё': 'Load more',
   'Уведомления': 'Notifications', 'Прочитать все': 'Mark all read', 'Прочитано': 'Read',
   'Отметить прочитанным': 'Mark as read', 'Пока нет уведомлений': 'No notifications yet',

@@ -1,3 +1,4 @@
+import { confirmAction } from '../shared/confirm'
 import AutoTextarea from '../shared/AutoTextarea'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
@@ -47,7 +48,9 @@ function ReviewCard({ report, onSaved }: { report: Report; onSaved: () => void }
   const [note, setNote] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('')
   async function review(action: ReportAction) {
     if (busy) return
-    if (action === 'DELETE_TARGET' && !window.confirm(t('Удалить этот объект? Для сообщества также удалятся его публикации. Действие нельзя отменить.'))) return
+    if (note.trim().length < 10) { setError(c('Опишите решение: от 10 до 1000 символов', 'Describe your decision in 10 to 1000 characters')); return }
+    if (action === 'DELETE_TARGET' && !await confirmAction(t('Удалить этот объект? Для сообщества также удалятся его публикации. Действие нельзя отменить.'))) return
+    if (action === 'BLOCK_USER' && !await confirmAction(c('Заблокировать аккаунт по этой жалобе? Причина решения будет видна пользователю.', 'Block this account for this report? The user will see your reason.'))) return
     setBusy(true); setError('')
     try {
       await api(`/api/moderation/reports/${encodeURIComponent(report.id)}`, { method: 'PATCH', body: JSON.stringify({ action, note }) })
@@ -65,12 +68,13 @@ function ReviewCard({ report, onSaved }: { report: Report; onSaved: () => void }
     <p className="report-meta">ID: {report.targetId}</p>
     {userIsAdmin ? <AdminTargetPreview type={previewType} id={report.targetId} /> : targetLink && <Link to={targetLink}>{t('Открыть объект')}</Link>}
     {report.status === 'PENDING' ? <details className="report-review"><summary>{c('Принять решение', 'Review report')}</summary>
-      <label>{t('Комментарий модератора')}<AutoTextarea value={note} onChange={event => setNote(event.target.value)} maxLength={1000} disabled={busy}/></label>
+      <label>{t('Комментарий модератора')}<AutoTextarea value={note} onChange={event => setNote(event.target.value)} minLength={10} maxLength={1000} disabled={busy}/></label>
+      <p className="report-meta">{c('Укажите причину решения. Подтверждение нарушения удаляет объект или блокирует аккаунт; отклонение оставляет объект без изменений.', 'Give a reason. Confirming a violation removes the content or blocks the account; dismissing leaves it unchanged.')}</p>
       {error && <ErrorState message={error}/>}
       <div className="report-actions">
-        <button className="button button-primary" disabled={busy} onClick={() => void review('RESOLVE')}>{t(busy ? 'Сохраняю…' : 'Решить')}</button>
-        <button className="button button-secondary" disabled={busy} onClick={() => void review('DISMISS')}>{t('Отклонить')}</button>
-        {report.targetType !== 'USER' && (report.targetType !== 'COMMUNITY' || userIsAdmin) && <button className="button button-quiet" disabled={busy} onClick={() => void review('DELETE_TARGET')}>{t('Удалить объект')}</button>}
+        {report.targetType === 'USER' && userIsAdmin ? <button className="button button-primary" disabled={busy} onClick={() => void review('BLOCK_USER')}>{c('Подтвердить нарушение и заблокировать', 'Confirm violation and block')}</button> : report.targetType !== 'USER' && (report.targetType !== 'COMMUNITY' || userIsAdmin) && <button className="button button-primary" disabled={busy} onClick={() => void review('DELETE_TARGET')}>{c('Подтвердить нарушение и удалить', 'Confirm violation and delete')}</button>}
+        <button className="button button-secondary" disabled={busy} onClick={() => void review('DISMISS')}>{c('Нарушения нет — отклонить', 'No violation — dismiss')}</button>
+        <button className="button button-quiet" disabled={busy} onClick={() => void review('RESOLVE')}>{c('Меры уже приняты — закрыть', 'Already addressed — close')}</button>
       </div>
     </details> : report.note && <p>{t('Комментарий модератора')}: {report.note}</p>}
   </li>
