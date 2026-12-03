@@ -106,11 +106,12 @@
 
 .mc-feed .mc-compose-link { display:flex; align-items:center; gap:15px; min-height:76px; padding:17px 20px; color:var(--text-muted); font-size:14px; text-decoration:none; }
 .mc-compose-link:hover { border-color:var(--link); }
-.mc-editor-page { max-width:800px; margin:0 auto; }
-.mc-editor-page .mc-post-editor { display:grid; gap:20px; }
+.panel.mc-editor-page { max-width:800px; margin:0 auto; padding:24px; display:grid; gap:16px; min-width:0; }
+.mc-editor-page .mc-post-editor { display:grid; gap:20px; margin:0; padding:0; border:0; min-width:0; }
 .mc-editor-page .mc-post-editor > label { display:grid; gap:8px; }
 .mc-editor-page .mc-post-editor .card-actions { justify-content:flex-end; }
-.mc-editor-context { color:var(--text-muted); margin:0 0 18px; }
+.mc-editor-context { color:var(--text-muted); margin:0; overflow-wrap:anywhere; }
+@media(max-width:600px) { .panel.mc-editor-page { padding:16px; } }
 .mc-post-card .mc-comment { display:flex; gap:10px; margin-left:calc(var(--comment-depth, 0) * 22px); border:0; padding:6px 0; }
 .mc-comment-avatar { flex:none; margin-top:4px; }
 .mc-comment-avatar .avatar { width:32px; height:32px; font-size:11px; }
