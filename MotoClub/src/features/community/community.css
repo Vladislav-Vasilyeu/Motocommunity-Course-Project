@@ -24,3 +24,11 @@
   .club-stack .club-actions { width:100%; }
   .club-stack .club-actions > .button { white-space:normal; text-align:center; }
 }
+
+/* Member identities use the same avatar and fallback as the rest of the app. */
+.club-stack .club-members > li { align-items:center; }
+.club-member-identity { display:flex; align-items:center; gap:12px; min-width:0; }
+.club-member-identity > .mc-avatar { width:40px; height:40px; flex:0 0 40px; }
+.club-member-copy { min-width:0; }
+.club-member-name { overflow-wrap:anywhere; }
+.club-member-copy .club-status { margin:4px 0 0; }

@@ -300,8 +300,9 @@
   }
   .mc-app-grid {
     max-width: 1100px;
-    grid-template-columns: 200px minmax(0, 1fr);
-    gap: 25px;
+    grid-template-columns: clamp(160px, calc(20vw - 10px), 200px) minmax(0, 1fr);
+    gap: 20px;
+    padding: 25px 20px 60px;
   }
   .mc-reference-app .road-nav {
     gap: 16px;
@@ -343,7 +344,7 @@
     gap: 14px;
   }
   .mc-app-grid {
-    grid-template-columns: 160px minmax(0, 1fr);
+    grid-template-columns: clamp(160px, calc(20vw - 10px), 200px) minmax(0, 1fr);
     gap: 20px;
     padding: 25px 20px 60px;
   }
