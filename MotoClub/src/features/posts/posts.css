@@ -40,6 +40,9 @@
 .mc-post-actionbar button[aria-pressed="true"] { color:var(--link); background:var(--surface-raised); }
 .mc-post-actionbar button:disabled { opacity:.5; cursor:default; }
 .mc-post-actionbar .mc-post-save { margin-left:auto; }
+.mc-post-actionbar button.mc-post-save { color:var(--saved); }
+.mc-post-actionbar button.mc-post-save[aria-pressed="true"], .mc-post-actionbar button.mc-post-save:not(:disabled):hover { color:var(--saved); background:var(--saved-bg); }
+.mc-post-actionbar .mc-post-save[aria-pressed="true"] svg { fill:currentColor; }
 .mc-post-management { display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin-top:4px; }
 .mc-post-management .button { min-height:32px; padding:5px 7px; font-size:12px; font-weight:400; }
 .mc-post-card .mc-post-editor, .mc-feed-compose .mc-post-editor { display:grid; gap:16px; }

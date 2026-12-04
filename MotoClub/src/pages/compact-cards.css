@@ -31,7 +31,8 @@
 .mc-listing-card .mc-listing-actions { display:flex; align-items:center; gap:6px; margin:12px 0 0; }
 .mc-listing-card .mc-listing-actions .button { min-height:44px; padding:0 10px; font-size:12px; }
 .mc-listing-card .mc-favorite-button { flex:none; width:44px; padding:0; }
-.mc-listing-card .mc-favorite-button[aria-pressed="true"] { color:var(--link); background:var(--surface-raised); border-color:var(--link); }
+.mc-listing-card .mc-listing-actions .mc-favorite-button { color:var(--saved); border-color:var(--saved); }
+.mc-listing-card .mc-listing-actions .mc-favorite-button[aria-pressed="true"], .mc-listing-card .mc-listing-actions .mc-favorite-button:hover { color:var(--saved); background:var(--saved-bg); border-color:var(--saved); }
 .mc-listing-card .mc-favorite-button[aria-pressed="true"] svg { fill:currentColor; }
 @container people-list (min-width:640px) {
   .mc-connections-page .person-card.mc-compact-person { grid-template-columns:36px minmax(0,1fr) auto; }

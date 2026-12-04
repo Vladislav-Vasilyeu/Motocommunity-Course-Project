@@ -6,6 +6,7 @@
   --text:#172019;--text-muted:#52604f;--border:#d1dacf;--border-control:#73806c;
   --link:#3e5700;--focus:#3e5700;--accent-fill:#ccfa4b;--accent-hover:#b8e139;--on-accent:#111820;
   --danger:#a12b26;--danger-bg:#fff0ef;--success:#27573e;--success-bg:#e9f4ec;
+  --saved:#896200;--saved-bg:#fff3cb;
   --selection:#d6e8d9;--shadow:#1118200d;--spinner-track:#72806066;
   --surface-inverse:#111820;--avatar-bg:#263d32;--avatar-text:#fff;
   --hero-bg:#111820;--hero-text:#f5f7f2;--hero-muted:#b4c0c8;--map-bg:#dce4d8;
@@ -20,6 +21,7 @@
   --canvas:#111820;--surface:#1b252e;--surface-raised:#25323c;--surface-selected:#293820;
   --text:#f2f5ef;--text-muted:#b4c0c8;--border:#40515d;--border-control:#7c8d98;
   --link:#ccfa4b;--focus:#ccfa4b;--danger:#ffaca6;--danger-bg:#422724;
+  --saved:#f4c95d;--saved-bg:#3c3220;
   --success:#b4e7c2;--success-bg:#21392e;--selection:#405321;--shadow:#00000033;
   --avatar-bg:#ccfa4b;--avatar-text:#111820;--map-bg:#25323c;--spinner-track:#b4c0c866;
   --google-bg:#131314;--google-ink:#e3e3e3;--google-border:#8e918f;--google-hover:#2b2c2e;
