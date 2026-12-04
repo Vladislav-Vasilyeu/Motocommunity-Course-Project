@@ -10,6 +10,7 @@ export class GroupError extends Error {
 const userFields = { id: true, displayName: true };
 const messageFields = { id: true, groupId: true, senderId: true, content: true, createdAt: true, sender: { select: { ...userFields, role: true } } };
 const groupFields = { id: true, name: true, ownerId: true, communityId: true, createdAt: true, updatedAt: true,
+  _count: { select: { members: true } },
   members: { where: { user: { isBlocked:false, role: { not: "ADMIN" as const } } }, select: { userId: true, role: true, user: { select: userFields } } } };
 function publicMessage<T extends { senderId: string; sender: { id: string; displayName: string; role: string } }>(message: T) {
   const { role, ...sender } = message.sender;
@@ -104,7 +105,7 @@ export async function changeGroup(userId: string, groupId: string, action: "rena
     if(group.communityId&&action!=='leave')throw new GroupError('CLUB_CHAT_MANAGED',409,'Участники и название чата управляются через клуб');
     if (action === "rename") await tx.groupConversation.update({ where: { id: groupId }, data: { name: value } });
     if (action === "add") {
-      if (group.members.length >= 100) throw new GroupError("GROUP_FULL", 400, "В группе может быть не более 100 участников");
+      if (group._count.members >= 100) throw new GroupError("GROUP_FULL", 400, "В группе может быть не более 100 участников");
       await tx.groupMember.upsert({ where: { groupId_userId: { groupId, userId: value } }, create: { groupId, userId: value }, update: {} });
     }
     if (action === "transfer") {
@@ -118,7 +119,7 @@ export async function changeGroup(userId: string, groupId: string, action: "rena
     if (action === "remove" || action === "leave") {
       const targetId = action === "leave" ? userId : value;
       if (targetId === group.ownerId && !group.communityId) {
-        if (action === "leave" && group.members.length === 1) {
+        if (action === "leave" && group._count.members === 1) {
           await tx.groupConversation.delete({ where: { id: groupId } });
           return null;
         }

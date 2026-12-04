@@ -113,7 +113,7 @@ export default function GroupChatPage() {
     } catch (cause) { if (active.current === requestKey) setError({ key, text: getErrorMessage(cause) }) }
     finally { setBusy(value => value === requestKey ? '' : value) }
   }
-  const ownerTransferRequired=Boolean(data&&!data.group.communityId&&data.group.ownerId===user?.id&&data.group.members.length>1)
+  const ownerTransferRequired=Boolean(data&&!data.group.communityId&&data.group.ownerId===user?.id&&(data.group._count?.members??data.group.members.length)>1)
   async function leave(){
     if(pending||!data||ownerTransferRequired)return
     const requestKey=key
