@@ -9,8 +9,8 @@ export class GroupError extends Error {
 }
 const userFields = { id: true, displayName: true };
 const messageFields = { id: true, groupId: true, senderId: true, content: true, createdAt: true, sender: { select: { ...userFields, role: true } } };
-const groupFields = { id: true, name: true, ownerId: true, createdAt: true, updatedAt: true,
-  members: { where: { user: { role: { not: "ADMIN" as const } } }, select: { userId: true, role: true, user: { select: userFields } } } };
+const groupFields = { id: true, name: true, ownerId: true, communityId: true, createdAt: true, updatedAt: true,
+  members: { where: { user: { isBlocked:false, role: { not: "ADMIN" as const } } }, select: { userId: true, role: true, user: { select: userFields } } } };
 function publicMessage<T extends { senderId: string; sender: { id: string; displayName: string; role: string } }>(message: T) {
   const { role, ...sender } = message.sender;
   return { ...message, senderId: role === 'ADMIN' ? '' : message.senderId, sender: role === 'ADMIN' ? { id: '', displayName: 'Служебная учётная запись', isServiceAccount: true } : sender };
@@ -18,11 +18,19 @@ function publicMessage<T extends { senderId: string; sender: { id: string; displ
 const denied = () => new GroupError("FORBIDDEN", 403, "Нет доступа к групповому чату");
 
 async function lock(tx: Prisma.TransactionClient, groupId: string) {
+  const linked=await tx.groupConversation.findUnique({where:{id:groupId},select:{communityId:true}});
+  if(linked?.communityId)await tx.$queryRaw`SELECT id FROM "Community" WHERE id = ${linked.communityId} FOR UPDATE`;
   await tx.$queryRaw`SELECT id FROM "GroupConversation" WHERE id = ${groupId} FOR UPDATE`;
 }
 async function member(tx: Prisma.TransactionClient, groupId: string, userId: string, owner = false) {
   const group = await tx.groupConversation.findFirst({ where: { id: groupId, members: { some: { userId } } }, select: groupFields });
   if (!group || (owner && group.ownerId !== userId)) throw denied();
+  if(!await tx.user.findFirst({where:{id:userId,isBlocked:false,role:{not:'ADMIN'}},select:{id:true}}))throw denied();
+  if(group.communityId){
+    const club=await tx.community.findUnique({where:{id:group.communityId},select:{ownerId:true}});
+    const membership=await tx.communityMember.findUnique({where:{communityId_userId:{communityId:group.communityId,userId}},select:{status:true}});
+    if(!club||club.ownerId!==userId&&membership?.status!=='ACTIVE')throw denied();
+  }
   return group;
 }
 async function inviteAllowed(senderId: string, recipientId: string) {
@@ -38,7 +46,7 @@ async function broadcast(groupId: string, event: string, payload: unknown) {
   });
 }
 export async function listGroups(userId: string) {
-  const groups = await prisma.groupConversation.findMany({ where: { members: { some: { userId } } }, select: {
+  const groups = await prisma.groupConversation.findMany({ where: { members: { some: { userId } }, OR:[{communityId:null},{community:{OR:[{ownerId:userId},{members:{some:{userId,status:'ACTIVE'}}}]}}] }, select: {
     ...groupFields, messages: { select: messageFields, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1 },
   }, orderBy: [{ updatedAt: "desc" }, { id: "desc" }] });
   return groups.map(group => ({ ...group, messages: group.messages.map(publicMessage) }));
@@ -93,6 +101,7 @@ export async function changeGroup(userId: string, groupId: string, action: "rena
   const result = await prisma.$transaction(async tx => {
     await lock(tx, groupId);
     const group = await member(tx, groupId, userId, action !== "leave");
+    if(group.communityId&&action!=='leave')throw new GroupError('CLUB_CHAT_MANAGED',409,'Участники и название чата управляются через клуб');
     if (action === "rename") await tx.groupConversation.update({ where: { id: groupId }, data: { name: value } });
     if (action === "add") {
       if (group.members.length >= 100) throw new GroupError("GROUP_FULL", 400, "В группе может быть не более 100 участников");
@@ -108,7 +117,7 @@ export async function changeGroup(userId: string, groupId: string, action: "rena
     }
     if (action === "remove" || action === "leave") {
       const targetId = action === "leave" ? userId : value;
-      if (targetId === group.ownerId) {
+      if (targetId === group.ownerId && !group.communityId) {
         if (action === "leave" && group.members.length === 1) {
           await tx.groupConversation.delete({ where: { id: groupId } });
           return null;

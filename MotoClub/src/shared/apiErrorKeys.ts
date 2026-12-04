@@ -1,4 +1,5 @@
 export const apiErrorKeys: Record<string, string> = {
+ CLUB_CHAT_MANAGED:'Участники и название чата управляются через клуб',
  FRIENDSHIP_EXISTS:'Сначала удалите пользователя из друзей',
  COMMUNITY_NAME_EXISTS:'Клуб с таким названием уже существует',
  INVALID_MODERATION:'Укажите причину отклонения от 3 до 1000 символов',

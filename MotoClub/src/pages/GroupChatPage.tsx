@@ -1,9 +1,10 @@
+import { confirmAction } from '../shared/confirm'
 import AutoTextarea from '../shared/AutoTextarea'
 import './reference-account.css'
 import './routes-messages.css'
 import './group-chat.css'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '../features/auth/AuthProvider'
 import { api, getErrorMessage } from '../shared/api'
 import { t, useLocale, getIntlLocale } from '../shared/i18n'
@@ -18,6 +19,7 @@ type State = { key: string; data?: GroupHistory; error: string; unavailable: boo
 export default function GroupChatPage() {
   useLocale()
   const { groupId } = useParams()
+  const navigate = useNavigate()
   const { user, loading: authLoading } = useAuth()
   const key = `${user?.id ?? ''}:${groupId ?? ''}`
   const active = useRef(key)
@@ -27,6 +29,7 @@ export default function GroupChatPage() {
   const [revision, setRevision] = useState(0)
   const [draft, setDraft] = useState({ key: '', text: '' })
   const [busy, setBusy] = useState('')
+  const [leaving, setLeaving] = useState('')
   const [error, setError] = useState({ key: '', text: '' })
   const log = useRef<HTMLOListElement>(null)
   const scrollJournal = useRef({ key: '', top: 0, height: 0, nearBottom: true, lastId: '' })
@@ -110,11 +113,25 @@ export default function GroupChatPage() {
     } catch (cause) { if (active.current === requestKey) setError({ key, text: getErrorMessage(cause) }) }
     finally { setBusy(value => value === requestKey ? '' : value) }
   }
+  const ownerTransferRequired=Boolean(data&&!data.group.communityId&&data.group.ownerId===user?.id&&data.group.members.length>1)
+  async function leave(){
+    if(pending||!data||ownerTransferRequired)return
+    const requestKey=key
+    const message=data.group.communityId?'Выйти из чата клуба? Вы останетесь участником клуба и сможете вернуться.':'Выйти из группы?'
+    if(!await confirmAction(c(message),{confirmLabel:c('Выйти из группы')}))return
+    if(active.current!==requestKey)return
+    setBusy(key);setLeaving(key);setError({key,text:''})
+    try{await api(`${endpoint}/leave`,{method:'POST'});window.dispatchEvent(new Event('motoclub:conversations-changed'));if(active.current===requestKey)navigate('/messages')}
+    catch(cause){if(active.current===requestKey)setError({key,text:getErrorMessage(cause)})}
+    finally{setBusy(value=>value===requestKey?'':value);setLeaving(value=>value===requestKey?'':value)}
+  }
   if (authLoading) return <LoadingState/>
   if (!user) return <EmptyState title={c('Групповой чат')} description={t('Войдите, чтобы прочитать сообщения.')} action={<Link className="button button-primary" to="/login">{t('Войти')}</Link>}/>
   if (current?.unavailable) return <EmptyState title={c('Группа недоступна')} description={c('Вы больше не участник этой группы.')} action={<Link to="/messages" className="button button-primary">{t('К сообщениям')}</Link>}/>
   return <div className="messages-feature mc-account-page mc-group-chat-page">
-    <header className="mc-chat-header"><Link className="button button-quiet" to="/messages">← <span className="sr-only">{t('К сообщениям')}</span></Link><h1>{data?.group.name ?? c('Группа')}</h1>{data && <Link className="button button-quiet" to={`/groups/${groupId}/settings`}>{c('Участники')} · {data.group.members.length}</Link>}</header>
+    <header className="mc-chat-header"><Link className="button button-quiet" to="/messages">← <span className="sr-only">{t('К сообщениям')}</span></Link><h1>{data?.group.name ?? c('Группа')}</h1>{data && <Link className="button button-quiet" to={`/groups/${groupId}/settings`}>{c('Участники')} · {data.group.members.length}</Link>}{data&&<button type="button" className="button button-quiet" disabled={pending||ownerTransferRequired} aria-describedby={ownerTransferRequired?'group-leave-hint':undefined} onClick={()=>void leave()}>{c(leaving===key?'Выходим…':'Выйти из группы')}</button>}</header>
+    {ownerTransferRequired&&<p id="group-leave-hint" className="mc-chat-leave-hint">{c('Сначала передайте права владельца другому участнику.')} <Link to={`/groups/${groupId}/settings`}>{c('Управление участниками')}</Link></p>}
+    {data?.group.communityId&&<p className="mc-chat-leave-hint">{c('Вы останетесь участником клуба и сможете вернуться в чат со страницы клуба.')} <Link to={`/communities/${data.group.communityId}`}>{c('Открыть клуб')}</Link></p>}
     {current?.error ? <ErrorState message={current.error} onRetry={reload}/> : !data ? <LoadingState/> : <div className="group-chat-grid">
       <section className="panel conversation-panel">
         {data.nextCursor && <button className="button button-secondary" onClick={() => void older()} disabled={pending}>{t('Загрузить более ранние сообщения')}</button>}

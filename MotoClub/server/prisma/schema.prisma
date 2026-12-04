@@ -239,6 +239,7 @@ model Community {
   members     CommunityMember[]
   posts       Post[]
   events      CommunityEvent[]
+  chat        GroupConversation?
   notifications Notification[]
 
   @@index([name])
@@ -549,6 +550,8 @@ model EventParticipant {
 }
 
 model GroupConversation {
+  communityId String? @unique
+  community Community? @relation(fields: [communityId], references: [id], onDelete: Cascade)
   id        String @id @default(uuid())
   name      String
   ownerId   String

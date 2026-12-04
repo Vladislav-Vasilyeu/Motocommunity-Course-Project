@@ -59,3 +59,11 @@
 .mc-group-settings-page .group-member-actions { margin-left:auto; justify-content:flex-end; }
 .mc-group-settings-page .group-add-members { padding:12px; background:var(--surface-raised); border:1px solid var(--border); border-radius:10px; }
 .mc-group-settings-page .group-management > .button { justify-self:start; width:auto; }
+
+/* Group exits and club context remain visible without widening the chat on phones. */
+.mc-group-chat-page > .mc-chat-header { flex-wrap:wrap; }
+.mc-group-chat-page > .mc-chat-header .button { min-height:44px; max-width:100%; white-space:normal; }
+.mc-chat-leave-hint { flex:none; margin:0; padding:8px 14px; color:var(--text-muted); font-size:12px; line-height:1.5; border-bottom:1px solid var(--border); overflow-wrap:anywhere; }
+.group-club-note { display:grid; gap:12px; padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-raised); }
+.group-club-note .button { justify-self:start; min-height:44px; }
+@media(max-width:600px){.mc-group-chat-page > .mc-chat-header h1 { flex:1 1 calc(100% - 64px); }.mc-chat-leave-hint{padding:8px;}}

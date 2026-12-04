@@ -1,4 +1,5 @@
 export const supportTranslations: Record<string,string> = {
+ 'Участники и название чата управляются через клуб':'Manage this chat’s members and name through the club',
  'Сначала удалите пользователя из друзей':'Remove this user from friends first',
  'Войдите, чтобы увидеть сохранённые публикации.':'Sign in to see saved posts.',
  'Подтвердить действие':'Confirm action',
