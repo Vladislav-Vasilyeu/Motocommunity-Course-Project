@@ -17,6 +17,8 @@ dist-ssr
 .env.*
 !.env.example
 coverage/
+storage/
+server/storage/
 .vite/
 *.tsbuildinfo
 *.db
@@ -33,3 +35,6 @@ server/src/generated/prisma/
 *.njsproj
 *.sln
 *.sw?
+
+output/
+.playwright-cli/

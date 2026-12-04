@@ -18,6 +18,7 @@ function withFavorite<T extends { favorites: { userId: string }[] }>({ favorites
 export async function listRoutes(userId: string | undefined, favorite: boolean, query: string) {
   const routes = await prisma.route.findMany({
     where: {
+      author: {isBlocked:false,role:{not:'ADMIN'}},
       ...(favorite ? { favorites: { some: { userId } } } : {}),
       ...(query ? { OR: [
         { title: { contains: query, mode: "insensitive" as const } },
@@ -32,7 +33,7 @@ export async function listRoutes(userId: string | undefined, favorite: boolean, 
 }
 
 export async function getRoute(id: string, userId?: string) {
-  const route = await prisma.route.findUnique({ where: { id }, include: routeDetails(userId) });
+  const route = await prisma.route.findFirst({ where: { id, author:{isBlocked:false,role:{not:'ADMIN'}} }, include: routeDetails(userId) });
   return route && withFavorite(route);
 }
 
@@ -49,7 +50,7 @@ export async function createRoute(authorId: string, input: RouteInput) {
 }
 
 export async function addRouteFavorite(routeId: string, userId: string) {
-  if (!await prisma.route.findUnique({ where: { id: routeId }, select: { id: true } })) return false;
+  if (!await prisma.route.findFirst({ where: { id: routeId,author:{isBlocked:false,role:{not:'ADMIN'}} }, select: { id: true } })) return false;
   await prisma.routeFavorite.createMany({ data: { routeId, userId }, skipDuplicates: true });
   return true;
 }

@@ -1,0 +1,8 @@
+.mc-profile-cover { overflow: hidden; }
+.mc-profile-cover > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mc-profile-cover-editor { display: grid; gap: 12px; padding: 24px; }
+.mc-profile-cover-editor .mc-profile-cover { height: clamp(110px, 24vw, 200px); border-radius: 14px; }
+.mc-profile-cover-editor label { display: grid; gap: 8px; }
+.mc-profile-cover-editor input { max-width: 100%; }
+.mc-profile-cover-editor p:empty { display: none; }
+@media(max-width:650px) { .mc-profile-cover-editor { padding: 16px; } }

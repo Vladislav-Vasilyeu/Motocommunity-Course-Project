@@ -1,3 +1,4 @@
+import { clearSupportSession, issueSupportSession } from '../lib/support-auth.js';
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { Router } from "express";
 import { CodeChallengeMethod } from "google-auth-library";
@@ -153,7 +154,9 @@ googleAuthRouter.get(googleCallbackPath, async (request, response, next) => {
       redirectWithError("email_in_use");
       return;
     }
-    response.cookie("motoclub_session", createSessionToken(user.id, user.role), sessionCookieOptions());
+    if (user.isBlocked) { issueSupportSession(response,user.id,user.sessionVersion); response.redirect(new URL("/blocked", origin).href); return; }
+    clearSupportSession(response);
+    response.cookie("motoclub_session", createSessionToken(user.id, user.role, user.sessionVersion), sessionCookieOptions());
     response.redirect(new URL("/", origin).href);
   } catch (error) {
     if (mode === "link") {

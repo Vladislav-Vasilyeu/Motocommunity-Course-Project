@@ -1,5 +1,7 @@
 import { prisma } from "../db/client.js";
-import { createNotification } from "./notifications.service.js";
+import { createNotification, publishNotifications } from "./notifications.service.js";
+import { notifyUser } from "./realtime.js";
+import { canContact } from "./privacy.service.js";
 
 const userSummary = { id: true, displayName: true };
 const messageFields = { id: true, senderId: true, recipientId: true, content: true, createdAt: true };
@@ -13,7 +15,7 @@ function dialogPair(first: string, second: string) {
 
 export async function listDialogs(userId: string) {
   const dialogs = await prisma.dialog.findMany({
-    where: { OR: [{ userAId: userId }, { userBId: userId }] },
+    where: { OR: [{ userAId: userId }, { userBId: userId }], userA: { role: { not: "ADMIN" } }, userB: { role: { not: "ADMIN" } } },
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
     include: {
       userA: { select: userSummary },
@@ -27,10 +29,19 @@ export async function listDialogs(userId: string) {
   });
 }
 
+// A person who starts a conversation consents to replies in that conversation.
+// This does not open first contact with a restricted recipient, blocked or service accounts.
+export async function canSendDirectMessage(senderId: string, recipientId: string) {
+  const users = await prisma.user.findMany({ where: { id: { in: [senderId, recipientId] }, isBlocked: false, role: { not: "ADMIN" } }, select: { id: true } });
+  if (senderId === recipientId || users.length !== 2) return false;
+  if (await canContact(senderId, recipientId, "directPolicy")) return true;
+  return Boolean(await prisma.message.findFirst({ where: { senderId: recipientId, recipientId: senderId }, select: { id: true } }));
+}
+
 export async function getDialogHistory(userId: string, peerId: string, cursor?: string) {
   const pair = dialogPair(userId, peerId);
   const [user, dialog] = await Promise.all([
-    prisma.user.findUnique({ where: { id: peerId }, select: userSummary }),
+    prisma.user.findFirst({ where: { id: peerId, role: { not: "ADMIN" } }, select: userSummary }),
     prisma.dialog.findUnique({ where: { userAId_userBId: pair }, select: { id: true } }),
   ]);
   if (!user) return { status: "missing-user" as const };
@@ -64,8 +75,9 @@ export async function getDialogHistory(userId: string, peerId: string, cursor?: 
 }
 
 export async function sendMessage(senderId: string, recipientId: string, content: string) {
+  if (!await canSendDirectMessage(senderId, recipientId)) return "forbidden" as const;
   const pair = dialogPair(senderId, recipientId);
-  return prisma.$transaction(async (tx) => {
+  const message = await prisma.$transaction(async (tx) => {
     const recipient = await tx.user.findUnique({ where: { id: recipientId }, select: { id: true } });
     if (!recipient) return null;
     await tx.dialog.createMany({ data: pair, skipDuplicates: true });
@@ -78,7 +90,11 @@ export async function sendMessage(senderId: string, recipientId: string, content
       data: { dialogId: dialog.id, senderId, recipientId, content },
       select: messageFields,
     });
-    await createNotification(tx, "NEW_MESSAGE", senderId, recipientId);
+    await createNotification(tx, "NEW_MESSAGE", senderId, recipientId, { preview: content });
     return message;
   });
+  if (message) {
+    await Promise.all([notifyUser(senderId, "direct:message", message), notifyUser(recipientId, "direct:message", message), publishNotifications(recipientId)]);
+  }
+  return message;
 }

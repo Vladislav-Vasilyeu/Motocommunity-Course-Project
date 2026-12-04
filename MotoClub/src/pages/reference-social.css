@@ -1,4 +1,11 @@
 .mc-social-heading .page-title { align-items:center; margin:6px 0 28px; }
+.mc-reference-app .mc-social-heading .page-title { flex-direction:row; flex-wrap:wrap; align-items:center; text-align:left; }
+.mc-reference-app .mc-social-heading .page-title > div:first-child { flex:1 1 260px; min-width:0; }
+.mc-reference-app .mc-social-heading .page-title-action { flex:0 0 auto; max-width:100%; }
+@media(max-width:700px) {
+  .mc-reference-app .mc-social-heading .page-title { flex-direction:column; align-items:flex-start; }
+  .mc-reference-app .mc-social-heading .page-title > div:first-child { flex:0 1 auto; }
+}
 .mc-social-heading .page-title h1 { font-size:30px; }
 .mc-social-heading .page-title .eyebrow { font-size:10px; margin-bottom:12px; }
 .mc-feed-hero { position:relative; isolation:isolate; overflow:hidden; margin-bottom:25px; padding:32px; border:1px solid var(--border-control); border-radius:15px; color:var(--hero-text); background:linear-gradient(120deg, #1b2b28, #233629 60%, #384730); }
