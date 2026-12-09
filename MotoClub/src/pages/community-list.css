@@ -1,0 +1,25 @@
+.community-list-page { display:grid; gap:24px; min-width:0; }
+.community-list-page .mc-social-heading .page-title { margin-bottom:0; }
+.community-list-actions { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+.community-list-page .community-list-search { margin-bottom:0; }
+.community-list-page .community-list-search .search-field { margin-left:0; max-width:440px; }
+.community-list-section { display:grid; gap:18px; min-width:0; }
+.community-list-section-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+.community-list-section-heading h2 { margin:0; font-size:22px; }
+.community-list-section-heading > span { color:var(--text-muted); }
+.community-list-page .mc-card-body h3 { margin:14px 0 12px; font-size:20px; overflow-wrap:anywhere; }
+.community-list-page .mc-card-body h3 a { text-decoration:none; }
+.community-list-page .card-foot { flex-wrap:wrap; gap:12px; }
+.community-list-page .mc-community-art { overflow:hidden; }
+.community-list-page .mc-community-art img { width:100%; height:100%; object-fit:cover; }
+.community-list-page .community-list-status { color:var(--text); font-weight:600; }
+.community-list-pagination { display:flex; flex-wrap:wrap; gap:16px; justify-content:center; align-items:center; }
+.community-list-login { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px; padding:20px; }
+.community-list-login p { margin:0; flex:1 1 240px; }
+@media (max-width:600px) {
+  .community-list-page { gap:20px; }
+  .community-list-page .card-grid.mc-social-grid { grid-template-columns:minmax(0,1fr); }
+  .community-list-page .page-title-action, .community-list-page .community-list-actions { width:100%; }
+  .community-list-actions .button { flex:1 1 140px; }
+  .community-list-page .mc-card-body { padding:18px; }
+}

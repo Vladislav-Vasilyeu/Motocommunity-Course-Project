@@ -15,7 +15,7 @@ export class ApiError extends Error {
 export function translateApiError(code: string, message?: string, status?: number) {
   const key = apiErrorKeys[code]
   if (key) return t(key)
-  if (getLocale() === 'ru' && message) return message
+  if (message && (getLocale() === 'ru' || t(message) !== message)) return t(message)
   return status ? t('Ошибка запроса ({status})', { status }) : t('Не удалось выполнить запрос')
 }
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -23,12 +23,13 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     ...init,
     credentials: 'include',
     headers: {
-      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(init.body && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
       ...init.headers,
     },
   })
   if (!response.ok) {
     const result = await response.json().catch(() => null)
+    if (result?.error?.code === 'USER_BLOCKED') window.dispatchEvent(new Event('motoclub:blocked'))
     throw new ApiError(result?.error?.code ?? 'UNKNOWN', result?.error?.message, response.status)
   }
   return response.status === 204 ? undefined as T : response.json() as Promise<T>

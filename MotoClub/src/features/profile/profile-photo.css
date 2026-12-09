@@ -1,0 +1,8 @@
+.mc-profile-photo { display: grid; gap: 12px; padding: 24px; }
+.mc-profile-photo .mc-profile-photo-preview { width: 90px; height: 90px; border-radius: 50%; object-fit: cover; font-size: 28px; }
+.mc-profile-photo label { display: grid; gap: 8px; }
+.mc-profile-photo input { max-width: 100%; }
+.mc-profile-photo .form-buttons { flex-wrap: wrap; }
+.mc-profile-photo p:empty { display: none; }
+
+@media(max-width:650px) { .mc-profile-photo { padding:16px; } }

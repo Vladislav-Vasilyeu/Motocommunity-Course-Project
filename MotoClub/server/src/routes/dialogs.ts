@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
-import { getDialogHistory, listDialogs, sendMessage } from "../services/dialogs.service.js";
+import { canSendDirectMessage, getDialogHistory, listDialogs, sendMessage } from "../services/dialogs.service.js";
 
 export const dialogsRouter = Router();
 
@@ -28,7 +28,7 @@ dialogsRouter.get<{ userId: string }>("/api/dialogs/:userId/messages", requireAu
     return;
   }
   const { user, messages, nextCursor } = result;
-  response.json({ user, messages, nextCursor });
+  response.json({ user, messages, nextCursor, canSend: await canSendDirectMessage(request.userId!, request.params.userId) });
 });
 
 dialogsRouter.post<{ userId: string }>("/api/dialogs/:userId/messages", requireAuth, async (request, response) => {
@@ -42,6 +42,10 @@ dialogsRouter.post<{ userId: string }>("/api/dialogs/:userId/messages", requireA
     return;
   }
   const message = await sendMessage(request.userId!, request.params.userId, content);
+  if (message === "forbidden") {
+    response.status(403).json({ error: { code: "CONTACT_FORBIDDEN", message: "Настройки пользователя запрещают личные сообщения" } });
+    return;
+  }
   if (!message) {
     response.status(404).json({ error: { code: "NOT_FOUND", message: "Пользователь не найден" } });
     return;

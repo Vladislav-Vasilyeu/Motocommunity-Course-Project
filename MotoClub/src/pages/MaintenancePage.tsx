@@ -1,3 +1,5 @@
+import { confirmAction } from '../shared/confirm'
+import AutoTextarea from '../shared/AutoTextarea'
 import { t, useLocale, getIntlLocale } from '../shared/i18n'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useMatch, useNavigate, useParams } from 'react-router'
@@ -161,8 +163,8 @@ function MaintenanceForm({ record, endpoint, journalUrl, reload }: {
     })
   }
 
-  function remove() {
-    if (!record || pending || !window.confirm(t("Удалить запись «{p0}»?", { p0: record.title }))) return
+  async function remove() {
+    if (!record || pending || !await confirmAction(t("Удалить запись «{p0}»?", { p0: record.title }))) return
     void change('deleted', { method: 'DELETE' })
   }
 
@@ -171,7 +173,7 @@ function MaintenanceForm({ record, endpoint, journalUrl, reload }: {
     <label>{t("Дата")}<input name="date" type="date" required min="0001-01-01" max="9999-12-31" defaultValue={record?.date} disabled={Boolean(pending)}/></label>
     <label>{t("Пробег, км")}<input name="mileage" type="number" min="0" max="2147483647" step="1" defaultValue={record?.mileage ?? ''} disabled={Boolean(pending)}/></label>
     <label>{t("Стоимость, BYN (необязательно)")}<input name="cost" type="number" min="0" max="9999999999.99" step="0.01" defaultValue={record?.cost ?? ''} disabled={Boolean(pending)}/></label>
-    <label className="maintenance-full">{t("Заметки")}<textarea name="notes" rows={3} maxLength={2000} defaultValue={record?.notes ?? ''} disabled={Boolean(pending)}/></label>
+    <label className="maintenance-full">{t("Заметки")}<AutoTextarea name="notes" rows={3} maxLength={2000} defaultValue={record?.notes ?? ''} disabled={Boolean(pending)}/></label>
     {error && <div className="maintenance-full"><ErrorState message={error}/></div>}
     <div className="maintenance-full maintenance-form-footer">
       <p>{t("Запись останется приватной.")}</p>

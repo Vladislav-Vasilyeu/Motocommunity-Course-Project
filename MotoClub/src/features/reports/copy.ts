@@ -2,6 +2,8 @@ import { t } from '../../shared/i18n'
 import { en as sharedEnglish } from '../../shared/translations'
 
 const en: Record<string, string> = {
+  'Комментарий': 'Comment',
+  'Этот раздел доступен только администраторам.': 'This area is available to administrators only.',
   'Пожаловаться': 'Report', 'Жалобы': 'Reports', 'Мои жалобы': 'My reports', 'Безопасность сообщества': 'Community safety',
   'Сообщите о нарушении. Решение принимает модератор.': 'Report a violation. A moderator reviews each report.',
   'Войдите, чтобы отправить жалобу и посмотреть её статус.': 'Sign in to submit a report and check its status.', 'Войти': 'Sign in',
@@ -20,5 +22,5 @@ const en: Record<string, string> = {
 }
 Object.assign(sharedEnglish, en)
 export function reportText(text: string) { return t(text) }
-export const targetLabels = { USER: 'Пользователь', POST: 'Публикация', LISTING: 'Объявление', COMMUNITY: 'Сообщество' }
+export const targetLabels = { USER: 'Пользователь', POST: 'Публикация', COMMENT: 'Комментарий', LISTING: 'Объявление', COMMUNITY: 'Сообщество' }
 export const statusLabels = { PENDING: 'Ожидает проверки', RESOLVED: 'Решена', DISMISSED: 'Отклонена' }

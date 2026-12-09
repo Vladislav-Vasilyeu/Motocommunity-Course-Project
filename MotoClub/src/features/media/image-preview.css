@@ -1,0 +1,6 @@
+.mc-image-preview { width:calc(100vw - 32px); height:calc(100dvh - 32px); max-width:1400px; max-height:1000px; padding:56px 16px 16px; margin:auto; box-sizing:border-box; border:1px solid var(--border); border-radius:16px; background:var(--surface); color:var(--text); overflow:hidden; }
+.mc-image-preview::backdrop { background:#080d14c9; backdrop-filter:blur(4px); }
+.mc-image-preview > img { display:block; width:100%; height:100%; max-height:none; object-fit:contain; }
+.mc-image-preview .mc-image-close { position:absolute; right:10px; top:8px; width:44px; height:44px; padding:0; font-size:26px; }
+.mc-media-gallery .mc-image-trigger { display:block; width:100%; padding:0; border:0; border-radius:inherit; background:transparent; cursor:zoom-in; }
+.mc-image-trigger:focus-visible { outline:3px solid var(--focus); outline-offset:-3px; }

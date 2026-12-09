@@ -9,6 +9,7 @@
 .mc-profile-identity .mc-profile-avatar { position: relative; width: 90px; height: 90px; margin-top: -45px; border: 5px solid var(--surface); font-size: 28px; background: var(--surface-raised); }
 .mc-profile-identity h2 { margin: 15px 0 8px; font-size: 26px; }
 .mc-profile-identity .muted { font-size: 14px; }
+.mc-profile-identity > .card-actions { align-items:center; gap:12px; margin:16px 0 0; }
 .mc-profile-bio { white-space: pre-wrap; line-height: 1.7; }
 .mc-account-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 .mc-profile-page .mc-profile-editor { max-width: none; padding: 28px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }

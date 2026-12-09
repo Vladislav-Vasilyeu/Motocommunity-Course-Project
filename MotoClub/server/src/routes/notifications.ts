@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
-import { listNotifications, readAllNotifications, readNotification } from "../services/notifications.service.js";
+import { clearNotifications, listNotifications, readAllNotifications, readNotification } from "../services/notifications.service.js";
 
 export const notificationsRouter = Router();
 
@@ -20,4 +20,9 @@ notificationsRouter.patch<{ id: string }>("/api/notifications/:id/read", require
     return;
   }
   response.json({ notification });
+});
+
+notificationsRouter.delete("/api/notifications", requireAuth, async (request, response) => {
+  await clearNotifications(request.userId!);
+  response.status(204).end();
 });

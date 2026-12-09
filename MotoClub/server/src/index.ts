@@ -1,15 +1,20 @@
 import "./load-env.js";
 import { createApp } from "./app.js";
 import { prisma } from "./db/client.js";
+import { createServer } from "node:http";
+import { attachRealtime } from "./services/realtime.js";
 
 const port = Number(process.env.PORT ?? 3000);
 const app = createApp();
 
-const server = app.listen(port, () => {
+const server = createServer(app);
+const realtime = attachRealtime(server);
+server.listen(port, () => {
   console.log(`MotoClub API is listening on port ${port}`);
 });
 
 async function shutdown() {
+  realtime.close();
   server.close(async () => {
     await prisma.$disconnect();
     process.exit(0);

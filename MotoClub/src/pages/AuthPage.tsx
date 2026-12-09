@@ -5,13 +5,15 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import googleLogo from '../assets/google-g.svg'
 import { useAuth } from '../features/auth/AuthProvider'
-import { API_URL, api, getErrorMessage } from '../shared/api'
+import { API_URL, ApiError, api, getErrorMessage } from '../shared/api'
 import { formObject } from '../shared/types'
 import { PageTitle } from '../shared/ui'
 import './AuthPage.css'
+import PasswordInput from '../shared/PasswordInput'
 
 function getGoogleError(code: string | null) {
   switch (code) {
+    case 'blocked': return t('Аккаунт заблокирован администратором')
     case 'cancelled':
       return t("Вход через Google отменён. Вы можете попробовать снова.")
     case 'expired':
@@ -63,6 +65,7 @@ export default function AuthPage() {
       else await signIn(String(data.email), String(data.password))
       navigate(pendingGoogleLink.current ? '/settings?connectGoogle=1' : '/')
     } catch (err) {
+      if (err instanceof ApiError && err.code === 'USER_BLOCKED') { navigate('/blocked', { replace: true }); return }
       setError(getErrorMessage(err))
     } finally {
       setBusy(false)
@@ -85,11 +88,12 @@ export default function AuthPage() {
         {isRegister && (
           <label>{t("Имя")}<input name="displayName" minLength={2} maxLength={60} autoComplete="name" required /></label>
         )}
-        <label>Email<input name="email" type="email" autoComplete="email" required /></label>
+        <label>Email<input name="email" type="email" maxLength={254} autoComplete="email" required /></label>
         <label>
-          {' '}{t("Пароль")}{' '}<input name="password" type="password" minLength={10} maxLength={128}
+          {' '}{t("Пароль")}{' '}<PasswordInput strengthPolicy={isRegister} name="password" minLength={10} maxLength={128}
             autoComplete={isRegister ? 'new-password' : 'current-password'} required />
         </label>
+        {!isRegister && <Link to="/forgot-password">{t('Забыли пароль?')}</Link>}
         {error && <p className="form-error" role="alert">{t(error)}</p>}
         <button className="button button-primary" disabled={busy}>
           {busy ? t("Подождите…") : isRegister ? t("Создать аккаунт") : t("Войти")}

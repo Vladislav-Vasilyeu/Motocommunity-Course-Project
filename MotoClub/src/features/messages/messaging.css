@@ -1,0 +1,30 @@
+.mc-messaging-layout { display:grid; grid-template-columns:minmax(250px,320px) minmax(0,1fr); gap:15px; height:100%; min-height:0; overflow:hidden; }
+.mc-messaging-sidebar.panel { display:flex; flex-direction:column; min-height:0; min-width:0; padding:0; overflow:hidden; }
+.mc-messaging-search { padding:12px; flex:none; border-bottom:1px solid var(--border); }
+.mc-messaging-search input { width:100%; min-width:0; min-height:44px; }
+.mc-messaging-list { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+.mc-messaging-list .dialog-row { padding:14px 12px; gap:10px; }
+.mc-messaging-list .dialog-person strong { font-size:14px; }
+.mc-messaging-list .dialog-preview { font-size:12px; }
+.mc-messaging-empty { margin:18px 12px; color:var(--text-muted); font-size:13px; line-height:1.6; }
+.mc-messaging-create { flex:none; margin:6px; }
+.mc-messaging-outlet { min-height:0; min-width:0; overflow:hidden; }
+.mc-messaging-outlet > .messages-feature { height:100%; display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+.mc-messaging-outlet .mc-messenger-active { display:flex; flex-direction:column; flex:1; min-height:0; }
+.mc-messaging-outlet .mc-messenger-active > .conversation-panel { flex:1; }
+.mc-messaging-placeholder { height:100%; display:grid; place-content:center; text-align:center; color:var(--text-muted); padding:24px; }
+.mc-messaging-placeholder h1 { margin:0; font-size:20px; color:var(--text); }
+.mc-messaging-placeholder p { max-width:320px; line-height:1.6; }
+@media (max-width:767px) {
+  .mc-messaging-layout { grid-template-columns:minmax(0,1fr); gap:0; }
+  .mc-messaging-index .mc-messaging-outlet, .mc-messaging-detail .mc-messaging-sidebar { display:none; }
+}
+
+.mc-messaging-list .dialog-row{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;column-gap:10px;row-gap:6px;flex-wrap:nowrap}
+.mc-messaging-list .dialog-row .mc-avatar{width:40px;height:40px;grid-column:1;grid-row:1/3}
+.mc-messaging-list .dialog-person{min-width:0;grid-column:2}
+.mc-messaging-list .dialog-row time{grid-column:2;margin:0;font-size:11px;color:var(--text-muted)}
+
+.mc-messaging-outlet > .panel.mc-messaging-placeholder { margin:0; border:1px solid var(--border); background:var(--surface); border-radius:14px; }
+.mc-contact-restriction { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px; background:var(--surface-raised); border:1px solid var(--border); border-radius:8px; }
+.mc-contact-restriction p { margin:0; flex:1 1 200px; font-size:13px; line-height:1.5; }

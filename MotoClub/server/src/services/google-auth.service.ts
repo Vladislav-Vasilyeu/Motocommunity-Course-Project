@@ -3,7 +3,7 @@ import { prisma } from "../db/client.js";
 import { Prisma } from "../generated/prisma/client.js";
 
 export const googleCallbackPath = "/api/auth/google/callback";
-const userSelect = { id: true, role: true } as const;
+const userSelect = { id: true, role: true, isBlocked: true, sessionVersion: true } as const;
 type GoogleIdentity = NonNullable<Awaited<ReturnType<typeof verifyGoogleIdentity>>>;
 
 export async function googleIsLinked(userId: string) {
@@ -59,7 +59,8 @@ export function googleAuthClient() {
 
 export function isWebUrl(url: URL) {
   return url.protocol === "https:" ||
-    (process.env.NODE_ENV !== "production" && url.protocol === "http:");
+    (url.protocol === "http:" && (process.env.NODE_ENV !== "production" ||
+      ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)));
 }
 
 export async function verifyGoogleIdentity(

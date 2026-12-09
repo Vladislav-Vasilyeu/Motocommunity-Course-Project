@@ -26,9 +26,9 @@ export async function verifyPassword(password: string, stored: string) {
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
-export function createSessionToken(userId: string, role: string) {
+export function createSessionToken(userId: string, role: string, sessionVersion = 0) {
   const now = Math.floor(Date.now() / 1000);
-  const payload = Buffer.from(JSON.stringify({ sub: userId, role, iat: now, exp: now + tokenLifetimeSeconds })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ sub: userId, role, sessionVersion, iat: now, exp: now + tokenLifetimeSeconds })).toString("base64url");
   const signature = createHmac("sha256", secret()).update(payload).digest("base64url");
   return `${payload}.${signature}`;
 }
@@ -45,9 +45,11 @@ export function readSessionToken(token: string) {
   }
   if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
   try {
-    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { sub?: string; role?: string; exp?: number };
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { sub?: string; role?: string; exp?: number; sessionVersion?: number };
     if (!data.sub || !data.role || !data.exp || data.exp < Date.now() / 1000) return null;
-    return { userId: data.sub, role: data.role };
+    const sessionVersion = data.sessionVersion ?? 0;
+    if (!Number.isSafeInteger(sessionVersion) || sessionVersion < 0) return null;
+    return { userId: data.sub, role: data.role, sessionVersion };
   } catch {
     return null;
   }

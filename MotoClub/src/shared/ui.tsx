@@ -1,5 +1,6 @@
 import { t, useLocale } from './i18n'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 
 export function PageTitle({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: ReactNode }) {
   useLocale()
@@ -19,6 +20,11 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 export function EmptyState({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
   useLocale()
   return <div className="state-panel state-empty"><span className="empty-mark">—</span><h2>{title}</h2><p>{description}</p>{action}</div>
+}
+
+export function SignInRequired({ description }: { description: string }) {
+  useLocale()
+  return <EmptyState title={t('Войдите в аккаунт')} description={t(description)} action={<Link className="button button-primary" to="/login">{t('Войти')}</Link>}/>
 }
 
 export function LoginPrompt({ children = t('Чтобы выполнить это действие, войдите в аккаунт.') }: { children?: ReactNode }) {
