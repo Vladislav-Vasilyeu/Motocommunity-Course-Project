@@ -15,10 +15,10 @@
     "backend": {
       "root": "server",
       "framework": "express",
-      "entrypoint": "src/vercel.ts",
+      "entrypoint": "vercel.mjs",
       "installCommand": "npm ci",
       "buildCommand": "node scripts/build-vercel.mjs",
-      "functions": { "src/vercel.ts": { "maxDuration": 300 } }
+      "functions": { "vercel.mjs": { "maxDuration": 300 } }
     }
   },
   "rewrites": [

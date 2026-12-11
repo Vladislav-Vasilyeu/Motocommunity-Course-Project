@@ -34,6 +34,8 @@ export function buildBackend({ env = process.env, run = runNpm } = {}) {
   // Keep Prisma generation and TypeScript compilation in the existing build.
   const status = run('build', env);
   if (status !== 0) return status;
+  const bundleStatus = run('build:vercel-bundle', env);
+  if (bundleStatus !== 0) return bundleStatus;
   if (env.VERCEL_ENV === 'production' && env.BOOTSTRAP_ADMIN === 'true') {
     return run('admin:create', env);
   }

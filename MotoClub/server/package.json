@@ -7,6 +7,7 @@
     "dev": "tsx watch src/index.ts",
     "predev": "npm run db:generate",
     "build": "npm run db:generate && tsc -p tsconfig.json",
+    "build:vercel-bundle": "node scripts/bundle-vercel.mjs",
     "start": "node dist/index.js",
     "admin:create": "node dist/create-admin.js",
     "db:generate": "prisma generate",
@@ -36,6 +37,7 @@
     "@types/node": "^24.0.0",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.15.5",
+    "esbuild": "^0.28.2",
     "prisma": "^7.0.0",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0"
