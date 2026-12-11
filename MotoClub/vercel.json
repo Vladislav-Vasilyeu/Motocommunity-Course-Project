@@ -16,6 +16,7 @@
       "root": "server",
       "framework": "express",
       "entrypoint": "vercel.mjs",
+      "outputDirectory": ".",
       "installCommand": "npm ci",
       "buildCommand": "node scripts/build-vercel.mjs",
       "functions": { "vercel.mjs": { "maxDuration": 300 } }
