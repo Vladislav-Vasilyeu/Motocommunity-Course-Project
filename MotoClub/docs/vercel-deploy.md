@@ -29,6 +29,7 @@
 | --- | --- |
 | `DATABASE_URL` | Строка облачной PostgreSQL; при наличии — pooled connection URL |
 | `DIRECT_DATABASE_URL` | Необязательно: direct/unpooled URL для Prisma CLI |
+| `CLOUD_DATABASE_TRANSPORT` | `neon` для Neon через защищённые WebSockets; пустое значение сохраняет обычный PostgreSQL TCP |
 | `AUTH_SECRET` | Случайная строка не короче 32 символов |
 | `CRON_SECRET` | Другая случайная строка не короче 32 символов |
 | `CLIENT_ORIGIN` | `https://your-motoclub.vercel.app`, без пути и завершающего `/` |
@@ -60,6 +61,8 @@
 По умолчанию сборка не изменяет БД. Если облачная база недоступна с локального компьютера, задайте в Vercel **только для Production** `RUN_DATABASE_MIGRATIONS=true` и выполните production deployment ветки `deploy`. Backend запустит `prisma migrate deploy` перед обычной сборкой; ошибка миграции остановит сборку. После успешного запуска удалите флаг. Миграции выполняются только при точных значениях `VERCEL_ENV=production` и `RUN_DATABASE_MIGRATIONS=true`; Preview не запускает их даже с включённым флагом. Seed и reset сборка не выполняет.
 
 Для первого администратора можно временно задать **только для Production** `BOOTSTRAP_ADMIN=true`, `ADMIN_EMAIL`, `ADMIN_NAME` и `ADMIN_PASSWORD` (10–128 символов). После успешной компиляции production-сборка вызовет существующий `admin:create`; ошибка остановит сборку. Preview эту команду не выполняет. После успеха удалите все четыре переменные. Для существующего аккаунта требуется его действующий пароль, заблокированный аккаунт не изменяется. Не записывайте пароль в Git или логи.
+
+При `CLOUD_DATABASE_TRANSPORT=neon` API использует Prisma Neon adapter с WebSocket-транспортом, сохраняя транзакции. Production-сборка с флагом миграций запускает штатный Prisma CLI через временный мост `127.0.0.1` → `wss://<Neon-host>/v2`: только локальный участок работает без PostgreSQL TLS, внешний участок всегда защищён WSS. Мост принимает только хосты `*.neon.tech`, закрывается после миграций и не меняет SQL либо учёт миграций Prisma. Обычная ручная команда `db:deploy` по-прежнему использует TCP. Локальный Docker не требует этой переменной. [Транспорт Neon](https://github.com/neondatabase/serverless/blob/main/CONFIG.md).
 
 Для ручного применения миграций откройте отдельный локальный PowerShell в `MotoClub`, задайте `DATABASE_URL` облачной БД в окружении этого терминала; при необходимости задайте `DIRECT_DATABASE_URL`. Не меняйте рабочий Docker `.env` и не публикуйте строки подключения.
 

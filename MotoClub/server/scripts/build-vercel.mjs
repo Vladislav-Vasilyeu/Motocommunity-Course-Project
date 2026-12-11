@@ -5,6 +5,13 @@ import { resolve } from 'node:path';
 const serverDirectory = fileURLToPath(new URL('../', import.meta.url));
 
 function runNpm(script, env) {
+  if (script === 'db:deploy' && env.CLOUD_DATABASE_TRANSPORT === 'neon') {
+    const result = spawnSync(process.execPath, [fileURLToPath(new URL('./migrate-neon.mjs', import.meta.url))], {
+      cwd: serverDirectory, env, stdio: 'inherit',
+    });
+    if (result.error) throw result.error;
+    return result.status ?? 1;
+  }
   // npm_execpath avoids a shell on Windows too when npm launched this process.
   const npmCli = env.npm_execpath;
   const command = npmCli ? process.execPath : process.platform === 'win32' ? 'npm.cmd' : 'npm';
