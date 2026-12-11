@@ -1,5 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": { "*": false, "deploy": true }
+  },
   "services": {
     "frontend": {
       "root": ".",
@@ -14,7 +17,7 @@
       "framework": "express",
       "entrypoint": "src/vercel.ts",
       "installCommand": "npm ci",
-      "buildCommand": "npm run build",
+      "buildCommand": "node scripts/build-vercel.mjs",
       "functions": { "src/vercel.ts": { "maxDuration": 300 } }
     }
   },
