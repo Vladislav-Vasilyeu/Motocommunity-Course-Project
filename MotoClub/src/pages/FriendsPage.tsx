@@ -24,7 +24,7 @@ export default function FriendsPage(){
  const connections=usePageResource<Connections>(user?'/api/connections':null,user?.id)
  const riders=usePageResource<{users:(User&{isFollowing?:boolean})[]}>(user?`/api/users?search=${encodeURIComponent(q)}`:null,user?.id)
  useRealtimeEvent('connections:changed',connections.reload)
- useRealtimeEvent('connect',connections.reload)
+ useRealtimeEvent('realtime:refresh',()=>{connections.refresh();riders.refresh()})
  async function action(path:string,method:string,body?:unknown){if(busy)return;setBusy(true);setError('');try{await api(path,{method,...(body?{body:JSON.stringify(body)}:{})});connections.reload();riders.reload()}catch(e){setError(getErrorMessage(e))}finally{setBusy(false)}}
  if(authLoading)return <LoadingState/>
  const data=connections.data

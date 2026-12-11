@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api } from '../../shared/api'
 import type { User } from '../../shared/types'
+import { useLocale } from '../../shared/i18n'
 
 type AuthContextValue = {
   user: User | null
@@ -15,13 +16,20 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { t } = useLocale()
+  const [deletionCancelled, setDeletionCancelled] = useState(false)
   const [user, setUser] = useState<User | null>(null)
   const [blocked, setBlocked] = useState(false)
   const [loading, setLoading] = useState(true)
   useEffect(() => {
     const blocked = () => { setUser(null); setBlocked(true) }
+    const revoked = () => { setUser(null); setBlocked(false); setDeletionCancelled(false) }
     window.addEventListener('motoclub:blocked', blocked)
-    return () => window.removeEventListener('motoclub:blocked', blocked)
+    window.addEventListener('motoclub:session-revoked', revoked)
+    return () => {
+      window.removeEventListener('motoclub:blocked', blocked)
+      window.removeEventListener('motoclub:session-revoked', revoked)
+    }
   }, [])
 
   useEffect(() => {
@@ -38,7 +46,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     blocked,
     loading,
     async signIn(email, password) {
-      const result = await api<{ user: User }>('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) })
+      const result = await api<{ user: User; deletionCancelled?: boolean }>('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) })
+      setDeletionCancelled(Boolean(result.deletionCancelled))
       setBlocked(false)
       setUser(result.user)
     },
@@ -53,12 +62,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await api('/api/auth/logout', { method: 'POST' })
       } finally {
         setUser(null)
+        setDeletionCancelled(false)
         setBlocked(false)
       }
     },
   }), [blocked, loading, user])
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={value}>{deletionCancelled && <div className="panel" role="status">{t('Удаление аккаунта отменено. Ваш аккаунт сохранён.')} <button type="button" className="button button-secondary" onClick={() => setDeletionCancelled(false)}>{t('Закрыть')}</button></div>}{children}</AuthContext.Provider>
 }
 
 export function useAuth() {

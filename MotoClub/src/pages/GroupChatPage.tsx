@@ -10,6 +10,7 @@ import { api, getErrorMessage } from '../shared/api'
 import { t, useLocale, getIntlLocale } from '../shared/i18n'
 import { EmptyState, ErrorState, LoadingState } from '../shared/ui'
 import { useRealtimeEvent } from '../features/realtime/useRealtimeEvent'
+import { canKeepHistory, type HistoryAnchor } from '../features/realtime/history'
 import { chatText as c } from '../features/realtime/copy'
 import type { GroupHistory, GroupMessage } from '../features/realtime/types'
 
@@ -35,6 +36,8 @@ export default function GroupChatPage() {
   const scrollJournal = useRef({ key: '', top: 0, height: 0, nearBottom: true, lastId: '' })
   const prepend = useRef<{ key: string; top: number; height: number } | null>(null)
   const sent = useRef('')
+  const removalVersion = useRef(0)
+  const historyAnchor = useRef<HistoryAnchor | undefined>(undefined)
   const current = state.key === key ? state : undefined
   const data = current?.data
   const content = draft.key === key ? draft.text : ''
@@ -66,11 +69,19 @@ export default function GroupChatPage() {
   useEffect(() => {
     if (!user || !groupId) return
     const controller = new AbortController()
+    const requestRemovalVersion = removalVersion.current
+    const requestAnchor = historyAnchor.current
     api<GroupHistory>(`${endpoint}/messages`, { signal: controller.signal }).then(result => {
-      if (!controller.signal.aborted) setState(previous => previous.key === key && previous.unavailable ? previous : ({ key, error: '', unavailable: false,
-        data: previous.key === key && previous.data ? { ...result, messages: unique([...previous.data.messages, ...result.messages]), nextCursor: previous.data.nextCursor } : result,
-      }))
-    }).catch((cause: unknown) => { if (!controller.signal.aborted) setState({ key, error: getErrorMessage(cause), unavailable: false }) })
+      if (controller.signal.aborted || requestRemovalVersion !== removalVersion.current) return
+      const continuous = canKeepHistory(key, requestAnchor, result.messages)
+      historyAnchor.current = { key, latestId: result.messages.at(-1)?.id }
+      setState(previous => {
+        const previousData = previous.key === key ? previous.data : undefined
+        return { key, error: '', unavailable: false,
+          data: previousData && continuous ? { ...result, messages: unique([...previousData.messages, ...result.messages]), nextCursor: previousData.nextCursor } : result,
+        }
+      })
+    }).catch((cause: unknown) => { if (!controller.signal.aborted && requestRemovalVersion === removalVersion.current) setState({ key, error: getErrorMessage(cause), unavailable: false }) })
     return () => controller.abort()
   }, [endpoint, key, groupId, user?.id, revision])
   useRealtimeEvent<GroupMessage>('group:message', message => {
@@ -80,9 +91,13 @@ export default function GroupChatPage() {
   })
   useRealtimeEvent<{ groupId: string }>('group:changed', event => { if (event.groupId === groupId) reload() })
   useRealtimeEvent<{ groupId: string }>('group:removed', event => {
-    if (event.groupId === groupId) setState({ key, error: '', unavailable: true })
+    if (event.groupId === groupId) {
+      removalVersion.current++
+      historyAnchor.current = undefined
+      setState({ key, error: '', unavailable: true })
+    }
   })
-  useRealtimeEvent('connect', () => { setState({ key: '', error: '', unavailable: false }); reload() })
+  useRealtimeEvent('realtime:refresh', reload)
 
   async function send(event: FormEvent) {
     event.preventDefault()

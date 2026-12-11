@@ -10,8 +10,8 @@ async function authenticatedUser(socket: Socket) {
   const token = cookieValue(socket.handshake.headers.cookie, "motoclub_session");
   const session = token && readSessionToken(token);
   if (!session) return null;
-  const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { id: true, isBlocked: true, sessionVersion: true } });
-  return user && !user.isBlocked && user.sessionVersion === session.sessionVersion ? user : null;
+  const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { id: true, isBlocked: true, deletionScheduledAt: true, sessionVersion: true } });
+  return user && !user.isBlocked && !user.deletionScheduledAt && user.sessionVersion === session.sessionVersion ? user : null;
 }
 
 export function attachRealtime(server: HttpServer) {
@@ -44,8 +44,8 @@ export function attachRealtime(server: HttpServer) {
 
 export async function notifyUser(userId: string, event: string, payload: unknown) {
   if (!io) return;
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { isBlocked: true, sessionVersion: true } });
-  if (!user || user.isBlocked) { disconnectUser(userId); return; }
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { isBlocked: true, deletionScheduledAt: true, sessionVersion: true } });
+  if (!user || user.isBlocked || user.deletionScheduledAt) { disconnectUser(userId, user?.isBlocked ? 'blocked' : 'revoked'); return; }
   // Recheck expiry for long-lived connections before delivering private data.
   const sockets = await io.in(room(userId)).fetchSockets();
   for (const socket of sockets) {
@@ -56,4 +56,4 @@ export async function notifyUser(userId: string, event: string, payload: unknown
   }
 }
 
-export function disconnectUser(userId: string) { io?.in(room(userId)).emit('account:blocked', {}); io?.in(room(userId)).disconnectSockets(true); }
+export function disconnectUser(userId: string, reason: 'blocked' | 'revoked' = 'blocked') { io?.in(room(userId)).emit(reason === 'blocked' ? 'account:blocked' : 'account:session-revoked', {}); io?.in(room(userId)).disconnectSockets(true); }

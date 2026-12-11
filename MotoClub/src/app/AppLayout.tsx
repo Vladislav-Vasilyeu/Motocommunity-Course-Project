@@ -34,6 +34,10 @@ export default function AppLayout() {
   const { pathname, search, hash } = useLocation()
   const [signOutError, setSignOutError] = useState(false)
   useRealtimeEvent('account:blocked', () => window.dispatchEvent(new Event('motoclub:blocked')))
+  useRealtimeEvent('account:session-revoked', () => {
+    window.dispatchEvent(new Event('motoclub:session-revoked'))
+    navigate('/login', { replace: true })
+  })
   const isAdmin = user?.role === 'ADMIN'
   const adminLinks = [{to:'/admin',label:'Администрирование',icon:'dashboard'}, {to:'/moderation',label:'Модерация',icon:'gavel'}, {to:'/admin/support',label:'Поддержка',icon:'support'}]
   const links = isAdmin ? adminLinks : [...mainLinks, ...personalLinks]

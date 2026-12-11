@@ -39,7 +39,7 @@ export default function MessagingSidebar({ userId }: { userId: string }) {
   useRealtimeEvent('group:message', groups.reload)
   useRealtimeEvent('group:changed', groups.reload)
   useRealtimeEvent('group:removed', groups.reload)
-  useRealtimeEvent('connect', () => { dialogs.reload(); groups.reload() })
+  useRealtimeEvent('realtime:refresh', () => { dialogs.reload(); groups.reload() })
   useEffect(() => {
     const refresh = () => { dialogs.reload(); groups.reload() }
     window.addEventListener('motoclub:conversations-changed', refresh)

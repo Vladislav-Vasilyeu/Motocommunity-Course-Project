@@ -5,6 +5,7 @@ import { prisma } from "../db/client.js";
 import { createSessionToken, hashPassword, sessionCookieOptions, verifyPassword } from "../lib/auth.js";
 import { requireAuth } from "../middleware/auth.js";
 import { Prisma } from "../generated/prisma/client.js";
+import { completeFreshLogin } from '../services/account-deletion.service.js';
 
 export const authRouter = Router();
 
@@ -60,15 +61,18 @@ authRouter.post("/api/auth/login", async (request, response, next) => {
   try {
     const email = normalizeEmail(request.body?.email);
     const password = typeof request.body?.password === "string" ? request.body.password : "";
-    const user = await prisma.user.findUnique({ where: { email }, include: { profile: true } });
-    if (!user?.passwordHash || !(await verifyPassword(password, user.passwordHash))) {
+    const candidate = await prisma.user.findUnique({ where: { email }, include: { profile: true } });
+    if (!candidate?.passwordHash || !(await verifyPassword(password, candidate.passwordHash))) {
       response.status(401).json({ error: { code: "INVALID_CREDENTIALS", message: "Неверный email или пароль" } });
       return;
     }
+    const login = await completeFreshLogin(candidate.id, candidate.sessionVersion);
+    if (!login) { response.status(401).json({ error: { code: 'INVALID_CREDENTIALS', message: 'Неверный email или пароль' } }); return; }
+    const { user, deletionCancelled } = login;
     if (user.isBlocked) { issueSupportSession(response,user.id,user.sessionVersion); response.status(403).json({ error: { code: "USER_BLOCKED", message: "Аккаунт заблокирован администратором" } }); return; }
     clearSupportSession(response);
     response.cookie("motoclub_session", createSessionToken(user.id, user.role, user.sessionVersion), sessionCookieOptions());
-    response.json({ user: { id: user.id, email: user.email, displayName: user.displayName, role: user.role, profile: user.profile } });
+    response.json({ user: { id: user.id, email: user.email, displayName: user.displayName, role: user.role, profile: user.profile }, deletionCancelled });
   } catch (error) {
     next(error);
   }

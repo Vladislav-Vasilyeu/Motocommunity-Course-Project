@@ -1,0 +1,2857 @@
+{
+  "source": "https://moto.av.by/",
+  "endpoint": "https://web-api.av.by/offer-types/moto/filters/main/init",
+  "retrievedAt": "2026-12-08T18:12:06.916Z",
+  "makeCount": 193,
+  "modelCount": 1690,
+  "makes": [
+    {
+      "id": 11090,
+      "make": "79BIKE",
+      "models": [
+        "GT"
+      ]
+    },
+    {
+      "id": 5698,
+      "make": "ABM",
+      "models": [
+        "Raptor",
+        "ZR"
+      ]
+    },
+    {
+      "id": 2727,
+      "make": "Aeon",
+      "models": [
+        "AX",
+        "Cobra"
+      ]
+    },
+    {
+      "id": 10452,
+      "make": "Ajerra",
+      "models": [
+        "K10",
+        "S8"
+      ]
+    },
+    {
+      "id": 10483,
+      "make": "AMOTO",
+      "models": [
+        "Avenger",
+        "Dragon",
+        "E008",
+        "E009",
+        "Explorer",
+        "Hecht",
+        "Hummer 200 L",
+        "Hummer 200cc",
+        "Hummer 200D",
+        "Raptor",
+        "RFZ Thunder 140",
+        "Shark 125",
+        "Shark 125cc",
+        "Shark 200cc",
+        "Thunder 125cc E",
+        "TITAN"
+      ]
+    },
+    {
+      "id": 10930,
+      "make": "Apollino",
+      "models": [
+        "AM 300",
+        "AMX-F 125"
+      ]
+    },
+    {
+      "id": 2730,
+      "make": "Apollo",
+      "models": [
+        "M3 300",
+        "M4 300",
+        "RFZ",
+        "RX 250"
+      ]
+    },
+    {
+      "id": 2731,
+      "make": "Aprilia",
+      "models": [
+        "Atlantic",
+        "Caponord",
+        "Classic",
+        "Dorsoduro",
+        "Mana 850",
+        "Mojito",
+        "Pegaso",
+        "RS",
+        "RS4",
+        "RSV",
+        "RSV4",
+        "RX",
+        "Scarabeo",
+        "Shiver",
+        "SR",
+        "SX",
+        "Tuareg",
+        "Tuono"
+      ]
+    },
+    {
+      "id": 10567,
+      "make": "Arctic Leopard",
+      "models": [
+        "Clouded Leopard",
+        "Mountain Leopard"
+      ]
+    },
+    {
+      "id": 10305,
+      "make": "Ataki",
+      "models": [
+        "BATLLO",
+        "CARRERA 300",
+        "CROSSER 300",
+        "EF250",
+        "RA300",
+        "S003",
+        "T1-L 300 MX",
+        "WEEK9"
+      ]
+    },
+    {
+      "id": 2735,
+      "make": "Atlant",
+      "models": [
+        "Legend",
+        "Zenith"
+      ]
+    },
+    {
+      "id": 5672,
+      "make": "Avantis",
+      "models": [
+        "150",
+        "300 Carb",
+        "A2 Basic",
+        "A2 HSQ",
+        "A2 K19",
+        "A2 Lux",
+        "A3",
+        "A6",
+        "A7",
+        "ATV 300 Lux",
+        "ATV Classic mini 4T PR",
+        "City 250",
+        "CRF 250 LUX",
+        "Enduro 250",
+        "Enduro 300 Pro/EFI",
+        "Fantom CB300RL",
+        "Fantom PR300",
+        "Forester 200",
+        "Forester 300 Long",
+        "FX 250 basic",
+        "FX 250 Lux",
+        "Hammer 280L Lux",
+        "Hammer 280L Pro",
+        "Hummer 280 Lux",
+        "Hunter 150",
+        "Hunter 200",
+        "Hunter 450",
+        "Hunter 8",
+        "Hunter Max 450",
+        "Just CB300F",
+        "JUST PR300S",
+        "LX 300",
+        "MT 250",
+        "MT 300 GS",
+        "Optima New 170 Lux",
+        "Tourist 250",
+        "Veron Max 400 EFI"
+      ]
+    },
+    {
+      "id": 10300,
+      "make": "AVM",
+      "models": [
+        "Adventure 250",
+        "Alpha",
+        "Alpha OFFROAD",
+        "Bear 300",
+        "BisonX 250",
+        "BisonX 300",
+        "Blaze 125E",
+        "Busel 300",
+        "CANYON 300",
+        "CHAMP 125",
+        "CITY 24",
+        "City 650",
+        "CITY MINI",
+        "Citycoco",
+        "CRUS YBS300",
+        "Delta",
+        "DELTA TRIKE",
+        "Discovery 250",
+        "DREAM",
+        "E-ALFA 18",
+        "E-ALFA 20",
+        "E-ALFA 20 Pro",
+        "E-ALFA Buran",
+        "E-ALFA TRIKE 24",
+        "FOX",
+        "HAWK 250",
+        "INTRO 500",
+        "INTRO CITY",
+        "INTRO FAT",
+        "JET",
+        "KEEN YBS300",
+        "Kid 50",
+        "KING",
+        "NEXUS 125",
+        "ONYX 400",
+        "PHANTOM 125",
+        "RUTT 125E",
+        "SABRE 250",
+        "SAIMO 300",
+        "SPM",
+        "STING 200",
+        "StorMax 300",
+        "Taos 140",
+        "Thunder 200",
+        "VANDAL 250",
+        "VERGE YBS300",
+        "ZUUMAV A1 110",
+        "ZUUMAV S3 125"
+      ]
+    },
+    {
+      "id": 11476,
+      "make": "AXON",
+      "models": [
+        "PRIME CQR-CB300F",
+        "PRIME CQR-PR300"
+      ]
+    },
+    {
+      "id": 5609,
+      "make": "BAJAJ",
+      "models": [
+        "Avenger Cruise",
+        "Avenger street",
+        "Boxer",
+        "Dominar",
+        "Pulsar"
+      ]
+    },
+    {
+      "id": 2736,
+      "make": "Baltmotors",
+      "models": [
+        "ATV",
+        "Classic",
+        "Jumbo",
+        "Motard",
+        "S1",
+        "Snowdog",
+        "Street",
+        "Striker",
+        "UTV"
+      ]
+    },
+    {
+      "id": 11560,
+      "make": "Bamx",
+      "models": [
+        "BX300"
+      ]
+    },
+    {
+      "id": 10283,
+      "make": "Benda",
+      "models": [
+        "Chinchilla",
+        "Funrider",
+        "LFC",
+        "Napoleon 500",
+        "Redstone 1000",
+        "Redstone 550",
+        "Rock 300"
+      ]
+    },
+    {
+      "id": 2739,
+      "make": "Benelli",
+      "models": [
+        "502C",
+        "Leoncino 500",
+        "Leoncino 500 Trail",
+        "Leoncino 800 Trail",
+        "TNT",
+        "TRK 251",
+        "TRK 502",
+        "TRK 502X",
+        "TRK 702",
+        "TRK 702 X"
+      ]
+    },
+    {
+      "id": 2740,
+      "make": "Beta",
+      "models": [
+        "Ark",
+        "Eikon",
+        "Evo",
+        "RR",
+        "XTrainer"
+      ]
+    },
+    {
+      "id": 8,
+      "make": "BMW",
+      "models": [
+        "C",
+        "CE 04",
+        "F",
+        "G",
+        "GG",
+        "HP4",
+        "K",
+        "M",
+        "R",
+        "S"
+      ]
+    },
+    {
+      "id": 11008,
+      "make": "BNK",
+      "models": [
+        "H2",
+        "К10"
+      ]
+    },
+    {
+      "id": 10885,
+      "make": "BNP",
+      "models": [
+        "Avant",
+        "Booster",
+        "Eco",
+        "Monster",
+        "Pixel",
+        "Zevs"
+      ]
+    },
+    {
+      "id": 2746,
+      "make": "BRP",
+      "models": [
+        "Can-Am",
+        "Can-Am Ryker",
+        "Can-Am Spyder",
+        "Commander",
+        "DS",
+        "Maverick",
+        "Outlander",
+        "Ranger",
+        "Renegade",
+        "Ski-Doo",
+        "Traxter"
+      ]
+    },
+    {
+      "id": 10042,
+      "make": "BRZ",
+      "models": [
+        "H1",
+        "H4",
+        "H5",
+        "H6",
+        "KR3",
+        "KR8",
+        "MX5",
+        "MX8",
+        "SX",
+        "X3",
+        "X4",
+        "X5",
+        "X5 Lite",
+        "X5M",
+        "X5S",
+        "X6",
+        "X6M",
+        "X8",
+        "Z7"
+      ]
+    },
+    {
+      "id": 2748,
+      "make": "BSE",
+      "models": [
+        "EVO",
+        "EX",
+        "EXA SA",
+        "J1",
+        "J2",
+        "K6",
+        "K7",
+        "M2",
+        "M8",
+        "MX",
+        "MXH",
+        "New Era",
+        "PH",
+        "PH125",
+        "SSSR Atom",
+        "SSSR Atom Edition",
+        "T4",
+        "T5",
+        "T7",
+        "T8",
+        "T9",
+        "TS 300R",
+        "XT-1",
+        "Z1",
+        "Z10",
+        "Z11",
+        "Z2",
+        "Z3",
+        "Z4",
+        "Z5",
+        "Z6",
+        "Z7",
+        "Z8",
+        "Z9",
+        "ZY3"
+      ]
+    },
+    {
+      "id": 2749,
+      "make": "Buell",
+      "models": [
+        "Blast",
+        "Lightning"
+      ]
+    },
+    {
+      "id": 2750,
+      "make": "Cagiva",
+      "models": [
+        "Canyon",
+        "Raptor",
+        "SuperCity"
+      ]
+    },
+    {
+      "id": 2753,
+      "make": "CCM",
+      "models": [
+        "404 DS"
+      ]
+    },
+    {
+      "id": 2752,
+      "make": "Cezet",
+      "models": [
+        "250",
+        "350",
+        "500"
+      ]
+    },
+    {
+      "id": 2754,
+      "make": "CFMOTO",
+      "models": [
+        "1000 MT-X Sport",
+        "1000 MT-X Touring",
+        "1250TR-G",
+        "150",
+        "400 NK",
+        "450CL-C",
+        "450MT Sport",
+        "450MT Touring",
+        "450SR",
+        "650",
+        "650NK",
+        "675NK",
+        "675SR-R",
+        "700CL-X Heritage",
+        "750SR-S",
+        "800MT Explore",
+        "800MT Sport",
+        "800NK Advanced",
+        "CForce",
+        "Terralander",
+        "UFORCE",
+        "UTV",
+        "X5",
+        "X6",
+        "X8",
+        "Z6",
+        "Z8",
+        "Zforce"
+      ]
+    },
+    {
+      "id": 2755,
+      "make": "Cobra",
+      "models": [
+        "CX",
+        "ECX",
+        "SRM"
+      ]
+    },
+    {
+      "id": 10320,
+      "make": "Cyclone",
+      "models": [
+        "AQS401 AMT",
+        "RA600",
+        "RE401",
+        "RG401",
+        "RX6",
+        "RX600",
+        "RX600 ADV"
+      ]
+    },
+    {
+      "id": 2764,
+      "make": "Derbi",
+      "models": [
+        "DFW",
+        "Mulhacen"
+      ]
+    },
+    {
+      "id": 2766,
+      "make": "Ducati",
+      "models": [
+        "749",
+        "848",
+        "916",
+        "DesertX",
+        "Diavel",
+        "Diavel V4",
+        "Hypermotard",
+        "Monster",
+        "Multistrada",
+        "Panigale",
+        "Scrambler",
+        "ST",
+        "Streetfighter",
+        "Superbike",
+        "Supersport",
+        "XDiavel"
+      ]
+    },
+    {
+      "id": 11553,
+      "make": "ECO",
+      "models": [
+        "STALKER PRO MAX"
+      ]
+    },
+    {
+      "id": 10990,
+      "make": "Energica",
+      "models": [
+        "EVA"
+      ]
+    },
+    {
+      "id": 5644,
+      "make": "Falcon",
+      "models": [
+        "Prime 2",
+        "Speedfire"
+      ]
+    },
+    {
+      "id": 10033,
+      "make": "Fuego",
+      "models": [
+        "Rambolor 125",
+        "Scrambler 250",
+        "Scrambler 3.0",
+        "Tekken 250",
+        "Tekken 300"
+      ]
+    },
+    {
+      "id": 11738,
+      "make": "FullCrew",
+      "models": [
+        "Big Beast",
+        "Mini Ride",
+        "Power Trasher",
+        "Thunderbolt"
+      ]
+    },
+    {
+      "id": 11349,
+      "make": "FX MOTO",
+      "models": [
+        "X1"
+      ]
+    },
+    {
+      "id": 11228,
+      "make": "Garo",
+      "models": [
+        "175FM"
+      ]
+    },
+    {
+      "id": 5493,
+      "make": "Gas Gas",
+      "models": [
+        "EC",
+        "MC",
+        "TXT"
+      ]
+    },
+    {
+      "id": 11381,
+      "make": "Gladiator",
+      "models": [
+        "E6"
+      ]
+    },
+    {
+      "id": 11732,
+      "make": "GPX",
+      "models": [
+        "Demon"
+      ]
+    },
+    {
+      "id": 5796,
+      "make": "GR",
+      "models": [
+        "1",
+        "7",
+        "8",
+        "S1",
+        "S3 Rally"
+      ]
+    },
+    {
+      "id": 11145,
+      "make": "GROZA",
+      "models": [
+        "JOY300"
+      ]
+    },
+    {
+      "id": 10684,
+      "make": "GTO",
+      "models": [
+        "PRO MAX 300"
+      ]
+    },
+    {
+      "id": 5571,
+      "make": "Guowei",
+      "models": [
+        "GW"
+      ]
+    },
+    {
+      "id": 11545,
+      "make": "Hammer",
+      "models": [
+        "WOLF 075",
+        "Wolf 68",
+        "Wolf 68 Pro"
+      ]
+    },
+    {
+      "id": 11744,
+      "make": "Hanway",
+      "models": [
+        "NK 125"
+      ]
+    },
+    {
+      "id": 2774,
+      "make": "Harley-Davidson",
+      "models": [
+        "Breakout",
+        "CVO",
+        "Dyna",
+        "Electra Glide",
+        "Fat Bob",
+        "Fat Boy",
+        "LiveWire",
+        "Nightster",
+        "Pan America",
+        "Road Glide",
+        "Road King",
+        "Roadster",
+        "Softail",
+        "Sport Glide",
+        "Sportster",
+        "Street",
+        "Street Glide",
+        "Street Rod",
+        "Touring",
+        "Trike",
+        "V-Rod"
+      ]
+    },
+    {
+      "id": 10233,
+      "make": "Hasky",
+      "models": [
+        "A10",
+        "F6",
+        "F9"
+      ]
+    },
+    {
+      "id": 10440,
+      "make": "Hengjian",
+      "models": [
+        "250 2t",
+        "S6",
+        "S7",
+        "Z300 2T"
+      ]
+    },
+    {
+      "id": 10279,
+      "make": "Hiro",
+      "models": [
+        "250"
+      ]
+    },
+    {
+      "id": 383,
+      "make": "Honda",
+      "models": [
+        "ADV",
+        "CB",
+        "CBF",
+        "CBR",
+        "CL",
+        "CMX",
+        "CR",
+        "CRF",
+        "CTX",
+        "CX",
+        "Deauville",
+        "Dio",
+        "FMX",
+        "Foresight",
+        "Forza",
+        "Fury",
+        "Giorno",
+        "Gold Wing",
+        "Grom",
+        "Gyro",
+        "Jazz",
+        "Joker",
+        "Lead",
+        "Magna",
+        "Metropolitan",
+        "MTX",
+        "NC",
+        "NSR",
+        "NT",
+        "NTV",
+        "NX",
+        "Pantheon",
+        "PC",
+        "PCX",
+        "Rebel",
+        "SH",
+        "Shadow Slasher",
+        "Silver Wing",
+        "ST",
+        "Steed",
+        "Tact",
+        "Transalp",
+        "TRX",
+        "Valkyrie",
+        "Varadero",
+        "VF",
+        "VFR",
+        "VRX400 Roadster",
+        "VT",
+        "VTR",
+        "VTX",
+        "X4",
+        "XR",
+        "XRV",
+        "Zoomer"
+      ]
+    },
+    {
+      "id": 2778,
+      "make": "Hors",
+      "models": [
+        "12",
+        "152",
+        "156",
+        "158",
+        "24",
+        "25",
+        "252",
+        "301",
+        "35",
+        "51",
+        "52",
+        "53",
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "Alpha",
+        "Eurostrada",
+        "F",
+        "Strada Jazz",
+        "Z"
+      ]
+    },
+    {
+      "id": 2780,
+      "make": "Hunter",
+      "models": [
+        "BD-125-2A"
+      ]
+    },
+    {
+      "id": 5849,
+      "make": "Husaberg",
+      "models": [
+        "FE 450e"
+      ]
+    },
+    {
+      "id": 2781,
+      "make": "Husqvarna",
+      "models": [
+        "701 Enduro",
+        "701 Supermoto",
+        "FC",
+        "FE",
+        "Norden 901",
+        "SM",
+        "Svartpilen",
+        "TC",
+        "TE",
+        "TR"
+      ]
+    },
+    {
+      "id": 2782,
+      "make": "Hyosung",
+      "models": [
+        "Aquila",
+        "GT",
+        "GV300S-D"
+      ]
+    },
+    {
+      "id": 2783,
+      "make": "Indian",
+      "models": [
+        "Challenger Dark Horse",
+        "Challenger Limited",
+        "Chief",
+        "Chieftain",
+        "FTR 1200",
+        "Pursuit",
+        "Roadmaster",
+        "Scout",
+        "Springfield"
+      ]
+    },
+    {
+      "id": 2784,
+      "make": "Irbis",
+      "models": [
+        "125u",
+        "150u",
+        "250s",
+        "70u",
+        "ATV125",
+        "ATV150",
+        "ATV200",
+        "ATV250",
+        "Dingo",
+        "Garpia",
+        "GR",
+        "GS",
+        "Nirvana",
+        "TA-F300",
+        "TTR",
+        "XR",
+        "Мухтар"
+      ]
+    },
+    {
+      "id": 526,
+      "make": "Jaguar",
+      "models": [
+        "YX"
+      ]
+    },
+    {
+      "id": 2786,
+      "make": "Jawa",
+      "models": [
+        "250",
+        "300 CL",
+        "350",
+        "500",
+        "638",
+        "650"
+      ]
+    },
+    {
+      "id": 10585,
+      "make": "JEBE",
+      "models": [
+        "250"
+      ]
+    },
+    {
+      "id": 10531,
+      "make": "JHL",
+      "models": [
+        "ELX300",
+        "H6 YBS300",
+        "L5 NB300",
+        "L6 YBS300 PRO",
+        "LK24",
+        "LX YBS300 PRO",
+        "LX250R",
+        "LX350 Air",
+        "LX4",
+        "M1 CB300",
+        "MX YB300H",
+        "RMX300",
+        "SX150",
+        "T5 MT250",
+        "Z2"
+      ]
+    },
+    {
+      "id": 10925,
+      "make": "Jianbo",
+      "models": [
+        "G6"
+      ]
+    },
+    {
+      "id": 2788,
+      "make": "Jianshe",
+      "models": [
+        "ATV",
+        "JS"
+      ]
+    },
+    {
+      "id": 2790,
+      "make": "Jinlun",
+      "models": [
+        "JL"
+      ]
+    },
+    {
+      "id": 5386,
+      "make": "JMC",
+      "models": [
+        "140",
+        "160"
+      ]
+    },
+    {
+      "id": 10953,
+      "make": "Junak",
+      "models": [
+        "М15"
+      ]
+    },
+    {
+      "id": 10220,
+      "make": "K2R",
+      "models": [
+        "PF 160"
+      ]
+    },
+    {
+      "id": 2794,
+      "make": "Kawasaki",
+      "models": [
+        "Brute Force",
+        "EL",
+        "Eliminator",
+        "EN",
+        "ER",
+        "EX",
+        "GPX",
+        "GPZ",
+        "GT",
+        "GTR",
+        "KFX",
+        "KLE",
+        "KLR",
+        "KLV",
+        "KLX",
+        "KMX",
+        "KX",
+        "KZ",
+        "Mule",
+        "Ninja",
+        "Teryx",
+        "Versys",
+        "VN",
+        "Voyager",
+        "Vulcan",
+        "W800",
+        "Z",
+        "ZL",
+        "ZR",
+        "ZRX",
+        "ZX",
+        "ZXR",
+        "ZZR"
+      ]
+    },
+    {
+      "id": 2793,
+      "make": "Kayo",
+      "models": [
+        "A200",
+        "Alkaid EC 2",
+        "AU125",
+        "AU150",
+        "AU180",
+        "AU200",
+        "AU300",
+        "AU400",
+        "Basic",
+        "BIG BULL",
+        "BIG-MINI K140EM",
+        "CFR",
+        "CRF",
+        "DBR",
+        "EA110",
+        "eA50",
+        "Evolution",
+        "Evolution M125Em",
+        "GP1-SM",
+        "K1",
+        "K1 300 ROAD",
+        "K1-250 L 250 MX",
+        "K1-L 150 MX",
+        "K1-L 150 ROAD",
+        "K1-L 300 ROAD",
+        "K2 250 ENDURO",
+        "K2 PRO",
+        "K3 300 ROAD",
+        "K3-LM 250 MX",
+        "K6 250",
+        "K6-A 300 MX",
+        "K6-R",
+        "K7-A 300 ROAD",
+        "KT250-L",
+        "KT50",
+        "M125EM",
+        "MINI KMB",
+        "Mini TD125",
+        "T1",
+        "T1 300 ENDURO",
+        "T1-L 250 ENDURO",
+        "T1-L 300 ENDURO",
+        "T2",
+        "T2 250 Enduro",
+        "T2-L 300 ENDURO",
+        "T3 300 ENDURO",
+        "T4",
+        "T4 300 ENDURO",
+        "TS70",
+        "TTR",
+        "YDF",
+        "YX",
+        "А300"
+      ]
+    },
+    {
+      "id": 10397,
+      "make": "Kews",
+      "models": [
+        "CB-F250",
+        "CB250",
+        "K10",
+        "K12",
+        "K16",
+        "K17",
+        "K20",
+        "K23",
+        "K23 PRO",
+        "K24",
+        "K24 PRO",
+        "K28",
+        "K61",
+        "К60"
+      ]
+    },
+    {
+      "id": 5946,
+      "make": "Koshine",
+      "models": [
+        "XN"
+      ]
+    },
+    {
+      "id": 2799,
+      "make": "KTM",
+      "models": [
+        "1190",
+        "125",
+        "1290",
+        "200",
+        "250",
+        "300",
+        "350",
+        "390",
+        "450",
+        "50",
+        "625",
+        "640",
+        "690",
+        "790",
+        "890",
+        "990 Duke",
+        "Adventure",
+        "EXC",
+        "EXC-F",
+        "SMC",
+        "Super Duke",
+        "SX",
+        "SX-F"
+      ]
+    },
+    {
+      "id": 10582,
+      "make": "KTR",
+      "models": [
+        "250",
+        "300"
+      ]
+    },
+    {
+      "id": 10341,
+      "make": "Kugoo",
+      "models": [
+        "C6 PRO",
+        "JL300",
+        "K4 Pro 200",
+        "K5",
+        "Kirin G1",
+        "Kirin M4 PRO MAX",
+        "Kirin V",
+        "Kirin С2 Pro",
+        "M5 PRO",
+        "Wish 02 Pro",
+        "XB125"
+      ]
+    },
+    {
+      "id": 2800,
+      "make": "KXD",
+      "models": [
+        "Big Foot",
+        "Cobra",
+        "Cross",
+        "DB",
+        "Hummer",
+        "M5",
+        "MARS",
+        "PB",
+        "Repty",
+        "Sport",
+        "Warrior"
+      ]
+    },
+    {
+      "id": 2801,
+      "make": "Kymco",
+      "models": [
+        "Agility",
+        "K-Pipe",
+        "Maxxer",
+        "MXU",
+        "People",
+        "Super",
+        "Xciting",
+        "ZX"
+      ]
+    },
+    {
+      "id": 2586,
+      "make": "Lifan",
+      "models": [
+        "400 Long EFI",
+        "KPT",
+        "KPV",
+        "LF",
+        "Pony",
+        "Smart"
+      ]
+    },
+    {
+      "id": 2803,
+      "make": "Linhai",
+      "models": [
+        "1000",
+        "150",
+        "200",
+        "300",
+        "400",
+        "500",
+        "550",
+        "600",
+        "700",
+        "80",
+        "Monkey Bike"
+      ]
+    },
+    {
+      "id": 11543,
+      "make": "Lion",
+      "models": [
+        "Wolf 80"
+      ]
+    },
+    {
+      "id": 2805,
+      "make": "Loncin",
+      "models": [
+        "ATV200",
+        "Bokser",
+        "CR4 II",
+        "DS250 Rally",
+        "MS 250",
+        "TRV350 Pro Max",
+        "UWolf 1000",
+        "UWOLF 1000L",
+        "Voge 300AC",
+        "X-Spurs 300",
+        "X-Spurs 300L",
+        "XWolf 1000",
+        "XWolf 300",
+        "XWolf 550",
+        "XWolf 700"
+      ]
+    },
+    {
+      "id": 2807,
+      "make": "Megelli",
+      "models": [
+        "125",
+        "Sportbike",
+        "Supermoto"
+      ]
+    },
+    {
+      "id": 11683,
+      "make": "Minako",
+      "models": [
+        "Pit R",
+        "Pit X"
+      ]
+    },
+    {
+      "id": 10478,
+      "make": "MinFF",
+      "models": [
+        "M6X"
+      ]
+    },
+    {
+      "id": 11564,
+      "make": "MMZ",
+      "models": [
+        "007",
+        "06 Pro"
+      ]
+    },
+    {
+      "id": 5938,
+      "make": "Motax",
+      "models": [
+        "ATV",
+        "CX250",
+        "GRIZLIK 200 ULTRA",
+        "GRIZLIK MIDI ES BW",
+        "LD 300",
+        "MX"
+      ]
+    },
+    {
+      "id": 2808,
+      "make": "Moto Guzzi",
+      "models": [
+        "Breva",
+        "California",
+        "Norge",
+        "Stelvio",
+        "V"
+      ]
+    },
+    {
+      "id": 2809,
+      "make": "Moto Morini",
+      "models": [
+        "ALLTRHIKE",
+        "CALIBRO",
+        "Granpasso",
+        "X-Cape 700"
+      ]
+    },
+    {
+      "id": 5452,
+      "make": "Motoland",
+      "models": [
+        "110 APEX10 E",
+        "110 SX 110 E",
+        "125 SX 125 E",
+        "150 GF150 E",
+        "200 All Road",
+        "200 All Road Х",
+        "200 SPRINT",
+        "200 Wild Track",
+        "250 ENDURO LT",
+        "300 ENDURO SHIFT",
+        "300 PWR FZ300",
+        "300 SMX300 S3 PRO",
+        "501",
+        "Adventure",
+        "Alpha",
+        "Alpha RS",
+        "Alpha RX 125",
+        "ATV E008",
+        "ATV Fox 125",
+        "Bandit",
+        "BLAZER 250 ENDURO",
+        "BREAKOUT 300",
+        "CADET",
+        "CB 250",
+        "CBR",
+        "CORSA 200",
+        "Country",
+        "Coyote",
+        "CRF",
+        "CRICKET 150",
+        "Cross Apex",
+        "Cross WRX",
+        "Dakar",
+        "Delta",
+        "DF 250",
+        "DF 300",
+        "Eagle",
+        "Enduro",
+        "ENDURO MILITARY",
+        "F22",
+        "FC 150",
+        "Flash",
+        "Forester",
+        "FS",
+        "FX 300",
+        "FX 300 NC",
+        "FX 450 EFI",
+        "FX 450 NC",
+        "GARET 300",
+        "Gokart",
+        "GP 300",
+        "GS ENDURO",
+        "LABEI",
+        "Leader",
+        "LEGEND 300",
+        "LT 250",
+        "MATRIX 150",
+        "MAX 300 X EFI",
+        "Miami",
+        "Mini",
+        "MT 250",
+        "MX",
+        "NK 300 STREET",
+        "NVH 150",
+        "NX",
+        "Paladin",
+        "R1 300",
+        "Raptor 110",
+        "Raptor 125",
+        "Rider",
+        "RZ200",
+        "Scorpion 50",
+        "Scout 11",
+        "Scrambler",
+        "SD",
+        "Shark",
+        "SMX300 S4",
+        "Sport 300 R",
+        "STING 200",
+        "STRIKER 200",
+        "T-FORTUNER 350",
+        "T-MAX 150",
+        "TANK 150",
+        "TCX",
+        "TCX125 E",
+        "TEXAS 300",
+        "Texas 300 Pro",
+        "TT",
+        "V-Raptor",
+        "VOX 250 RALLY",
+        "VOX200 RANGER",
+        "Voyage",
+        "VR 150",
+        "VULKAN 150",
+        "WASP 300",
+        "WAVE",
+        "Wild",
+        "Wild Track",
+        "Wolf",
+        "X-MAX 150",
+        "X-WAY 300",
+        "X3",
+        "XR",
+        "XR 250",
+        "XR300 ENDURO",
+        "XT",
+        "XT300 HS"
+      ]
+    },
+    {
+      "id": 2812,
+      "make": "MV Agusta",
+      "models": [
+        "Brutale",
+        "F3",
+        "Stradale",
+        "Turismo"
+      ]
+    },
+    {
+      "id": 11375,
+      "make": "NFX",
+      "models": [
+        "OUTLAW"
+      ]
+    },
+    {
+      "id": 11574,
+      "make": "Nicot",
+      "models": [
+        "PR300"
+      ]
+    },
+    {
+      "id": 10918,
+      "make": "Nine Fox",
+      "models": [
+        "BLAZER 250",
+        "DARTER",
+        "NIMBLER",
+        "Outlaw",
+        "Prime",
+        "Strider 450",
+        "TREKKER 300",
+        "VIGOR 150"
+      ]
+    },
+    {
+      "id": 2818,
+      "make": "Nitro",
+      "models": [
+        "125",
+        "200",
+        "49",
+        "ECO Cobra",
+        "ECO Warrior"
+      ]
+    },
+    {
+      "id": 2820,
+      "make": "Omaks",
+      "models": [
+        "XY"
+      ]
+    },
+    {
+      "id": 2821,
+      "make": "Orion",
+      "models": [
+        "AGB"
+      ]
+    },
+    {
+      "id": 11340,
+      "make": "OXO",
+      "models": [
+        "150 Shadow",
+        "250 Lite",
+        "250 Lite PRO",
+        "250 Lite X",
+        "300 Lite",
+        "BASE 300"
+      ]
+    },
+    {
+      "id": 2822,
+      "make": "Pannonia",
+      "models": [
+        "P",
+        "T"
+      ]
+    },
+    {
+      "id": 989,
+      "make": "Peugeot",
+      "models": [
+        "Elyseo",
+        "Satelis",
+        "V-Clic",
+        "XPS"
+      ]
+    },
+    {
+      "id": 2826,
+      "make": "Pioneer",
+      "models": [
+        "XF"
+      ]
+    },
+    {
+      "id": 5191,
+      "make": "PitsterPro",
+      "models": [
+        "LX"
+      ]
+    },
+    {
+      "id": 2828,
+      "make": "Polaris",
+      "models": [
+        "Edge",
+        "Fusion",
+        "General",
+        "Hawkeye",
+        "Indy",
+        "IQ",
+        "Magnum",
+        "Predator",
+        "Ranger",
+        "RMK",
+        "RZR",
+        "Scrambler",
+        "Slingshot",
+        "Sportsman"
+      ]
+    },
+    {
+      "id": 10335,
+      "make": "Procida",
+      "models": [
+        "CB 250D",
+        "K1 PR300",
+        "K20 CB300F",
+        "NB 300"
+      ]
+    },
+    {
+      "id": 5956,
+      "make": "Progasi",
+      "models": [
+        "Endurance 300 EFI",
+        "Endurance 300 X EFI",
+        "Flex 250",
+        "Fun Station 200",
+        "Gaudi",
+        "GAUDI 300",
+        "Hardcore 450",
+        "Hardcore 450 EFI",
+        "Ibiza",
+        "IBIZA 300",
+        "Jumbo 150 pro",
+        "KIDS 110",
+        "Palma",
+        "PALMA 250",
+        "PALMA 250 SE",
+        "PALMA 300",
+        "Race",
+        "RACE 300",
+        "RACE 300 AIR",
+        "RACE 300 WAIF",
+        "Race Jumper 200",
+        "Race Jumper 200 Max Power",
+        "Race Jumper 200 SE",
+        "Smart",
+        "SMART 125",
+        "SMART 150",
+        "SMART MAX 150",
+        "Sunseeker 250",
+        "Super Max",
+        "SUPER MAX 250",
+        "SUPER MAX 300",
+        "SUPER MAX 300 PRO"
+      ]
+    },
+    {
+      "id": 11659,
+      "make": "Promax",
+      "models": [
+        "Inferno 380"
+      ]
+    },
+    {
+      "id": 11054,
+      "make": "PWR",
+      "models": [
+        "FS250",
+        "FZ300",
+        "Racing FRZ 60"
+      ]
+    },
+    {
+      "id": 11576,
+      "make": "QCSM",
+      "models": [
+        "08"
+      ]
+    },
+    {
+      "id": 10404,
+      "make": "QJ MOTOR",
+      "models": [
+        "SFA 1000",
+        "SRK 125S",
+        "SRK 400",
+        "SRK 421 RR",
+        "SRK 550",
+        "SRK 800",
+        "SRK 800 RR",
+        "SRK 900",
+        "SRK 921",
+        "SRK 921 RR",
+        "SRT 450 RX",
+        "SRT 900 S",
+        "SRT 900 SX",
+        "SRV 400 VS",
+        "SRV 600 V",
+        "SRV 600 V2",
+        "SVT 650",
+        "SVT 650 Х"
+      ]
+    },
+    {
+      "id": 5474,
+      "make": "QLink",
+      "models": [
+        "XF"
+      ]
+    },
+    {
+      "id": 2831,
+      "make": "Racer",
+      "models": [
+        "Alpha",
+        "Caiman",
+        "CRF",
+        "Crossrunner",
+        "Enduro",
+        "Fighter",
+        "Flame",
+        "Forester",
+        "Magnum",
+        "Muravei",
+        "Neo RC50QT-3X",
+        "Nitro",
+        "Panther",
+        "Ranger",
+        "RC",
+        "RC200GY-C2A",
+        "RC250GY-C2K",
+        "RC300-GY8B BROS",
+        "RC300-GY8V XSR",
+        "RC300B-F Panther PRO",
+        "RC50-H SCOUT",
+        "RX",
+        "Skyway",
+        "SR-X2 Cross X2",
+        "Stells",
+        "Storm RC250",
+        "Tiger",
+        "Tourist RC150",
+        "Triumph 300",
+        "Trophy",
+        "TRX",
+        "Viper",
+        "Z",
+        "ZWC2-300B"
+      ]
+    },
+    {
+      "id": 10424,
+      "make": "RAM",
+      "models": [
+        "250X",
+        "300X",
+        "ATV FX250",
+        "ATV SW570-1",
+        "ATV SW600",
+        "ENDURO 300",
+        "TE PR PRO"
+      ]
+    },
+    {
+      "id": 5709,
+      "make": "Regulmoto",
+      "models": [
+        "ADV",
+        "Alien Monster",
+        "Allroad",
+        "Alpha",
+        "Aqua",
+        "Arthur 700",
+        "Athlete",
+        "ATV 220",
+        "BWS 125",
+        "BWX",
+        "CR-X",
+        "CR-Z 300",
+        "CR-Z 350",
+        "Crosstrec 300",
+        "Crosstrec 350",
+        "Cyclone",
+        "Digita",
+        "Discovery",
+        "Duke 300",
+        "DYNA",
+        "Eagle",
+        "Estate",
+        "Fargo",
+        "FIVE",
+        "Formula",
+        "Grido",
+        "Grizzly",
+        "GTO",
+        "Holeshot",
+        "Lanza",
+        "LEGEND 300",
+        "Legend PRO",
+        "LFA 200",
+        "Monster",
+        "Nibbi",
+        "Norden",
+        "PILOT",
+        "Raptor",
+        "RM",
+        "SAI 200",
+        "SEVEN",
+        "SIX DAYS",
+        "SK",
+        "SPITFIRE",
+        "Sport",
+        "T-Leopard",
+        "TE PR",
+        "TE Pro",
+        "THOR 400",
+        "Trevis",
+        "V-Bob",
+        "VENOM 450",
+        "XDV ADVENTURE",
+        "XDV TRAVELER",
+        "ZR",
+        "ZZ PR 300"
+      ]
+    },
+    {
+      "id": 2832,
+      "make": "Rex",
+      "models": [
+        "350",
+        "Aspen Quad",
+        "Concordia"
+      ]
+    },
+    {
+      "id": 11093,
+      "make": "RFN",
+      "models": [
+        "Ares Rally Pro"
+      ]
+    },
+    {
+      "id": 2834,
+      "make": "Rieju",
+      "models": [
+        "MR 300 Racing",
+        "MR 300i Pro"
+      ]
+    },
+    {
+      "id": 10385,
+      "make": "ROCKOT",
+      "models": [
+        "ALPHA CITY",
+        "ALPHA CLASSIC",
+        "ALPHA COMFORT",
+        "ALPHA DYNAMIC",
+        "ALPHA OFFROAD",
+        "ALPHA RESTYLE",
+        "BASIC 125",
+        "BASIC 125E",
+        "DAKAR",
+        "GS 2 Origine 250",
+        "GS 2 Origine 300",
+        "GS 2-L Outlander",
+        "GS 7 Tribute 250",
+        "GS1-L Hotred",
+        "GS5-L Redline",
+        "GS7 ALL-TERRAIN 250",
+        "GS7L Strive 250",
+        "HI-TECH 125",
+        "HI-TECH 140",
+        "Horizon",
+        "HOUND 250",
+        "Hound 300",
+        "JOG",
+        "LEGEND",
+        "Montana",
+        "QUEST 150",
+        "QUEST 2.0",
+        "R5F Raptor 250",
+        "R5H Cyclone",
+        "R5L Foxfire 250",
+        "R5S Pride 150",
+        "R5X Rampage 300",
+        "RENTAL 125",
+        "RS250",
+        "SCRAMBLER",
+        "SPECTRUM 2.0",
+        "TANK",
+        "VOYAGER",
+        "Warrior",
+        "XR250",
+        "ZR 250",
+        "АLРНА Тourist"
+      ]
+    },
+    {
+      "id": 5962,
+      "make": "Roliz",
+      "models": [
+        "003",
+        "005",
+        "007",
+        "Alfa Tourist",
+        "Alfa Tourist ES",
+        "ALPHA ECONOM",
+        "Alpha STREET",
+        "ALPHA URSA",
+        "ALPHA URSA PRO",
+        "ALPHA Vertigo",
+        "Banditos",
+        "Cross",
+        "CYREX",
+        "Ekonika",
+        "Ermak",
+        "Offroad",
+        "Optimus",
+        "Phantom",
+        "RANGER",
+        "SPIDER",
+        "Sport",
+        "SPORT 002",
+        "SPORT 003",
+        "WALKER"
+      ]
+    },
+    {
+      "id": 2836,
+      "make": "Romet",
+      "models": [
+        "747",
+        "Soft",
+        "ZK"
+      ]
+    },
+    {
+      "id": 2837,
+      "make": "Royal Enfield",
+      "models": [
+        "Bear 650",
+        "Bullet",
+        "Classic",
+        "Continental",
+        "Goan 350",
+        "Guerrilla 450",
+        "Himalayan",
+        "Hunter 350",
+        "Interceptor 650",
+        "Meteor 350",
+        "Shotgun 650",
+        "Super Meteor 650"
+      ]
+    },
+    {
+      "id": 2838,
+      "make": "Sachs",
+      "models": [
+        "Prima",
+        "ZX"
+      ]
+    },
+    {
+      "id": 10419,
+      "make": "Sanchez",
+      "models": [
+        "Bandit CB300F",
+        "Bandit PR300",
+        "Bandit YB300R",
+        "Fury CB300RL",
+        "Fury MT250",
+        "Fury NB300",
+        "Maniac CB250D",
+        "Maniac CB300F",
+        "Maniac PR300"
+      ]
+    },
+    {
+      "id": 11572,
+      "make": "SCOUT",
+      "models": [
+        "TW250"
+      ]
+    },
+    {
+      "id": 10640,
+      "make": "Sharmax",
+      "models": [
+        "180 Cross",
+        "320 Hummer",
+        "320 Hummer SRT",
+        "420 Force",
+        "650 Force EFI EPS",
+        "Ace 1000",
+        "Activator 300",
+        "Force 1100cc",
+        "Force 420 Cyber EFI",
+        "Force 425 Cyber",
+        "Force 450 Cyber",
+        "Force 720 Rage",
+        "Force Challenger 800",
+        "GL 601 Ultra",
+        "GL 801 Ultra",
+        "GP 301",
+        "GP 601 Ultra",
+        "Power Max 140 mini",
+        "Power Max 145",
+        "Power Max 190",
+        "Power max 320",
+        "Ranger 1000",
+        "RR 240 Ultra",
+        "RR 351",
+        "RR 801",
+        "RST 240",
+        "RST 501 Ultra",
+        "S500 1450 HP20 Enduro",
+        "Sport 250",
+        "Sport 280 PR",
+        "Sport 300 air",
+        "Sport 320",
+        "TIGER",
+        "Tour Enduro 300"
+      ]
+    },
+    {
+      "id": 2842,
+      "make": "Sherco",
+      "models": [
+        "Trial"
+      ]
+    },
+    {
+      "id": 2843,
+      "make": "Shineray",
+      "models": [
+        "ATV",
+        "Chief",
+        "Sport 250 Cobra",
+        "XY"
+      ]
+    },
+    {
+      "id": 11331,
+      "make": "Shot",
+      "models": [
+        "Rockstar"
+      ]
+    },
+    {
+      "id": 2847,
+      "make": "Skyline",
+      "models": [
+        "ATV",
+        "RY50QT",
+        "Spirit",
+        "Storm"
+      ]
+    },
+    {
+      "id": 10785,
+      "make": "Smart Balance",
+      "models": [
+        "Cargo",
+        "Mini Sport",
+        "Patrul",
+        "Ranger",
+        "SHGA110-B",
+        "SHGA125-C",
+        "SPORT +",
+        "Tornado"
+      ]
+    },
+    {
+      "id": 2849,
+      "make": "Sonik",
+      "models": [
+        "Storm"
+      ]
+    },
+    {
+      "id": 10815,
+      "make": "SPRMOTORS",
+      "models": [
+        "ADV MAX",
+        "Alpha Cross",
+        "Alpha NEW",
+        "CITY MAX",
+        "Cross Road-1",
+        "Cross Road-3",
+        "Cross Road-300max",
+        "Enjoy-4",
+        "Force",
+        "Forte",
+        "FS",
+        "Hurricane",
+        "Mini Cross",
+        "Mini Cross L",
+        "SPORT FS",
+        "Street",
+        "TANK",
+        "TRAVEL MAX",
+        "Wolf 300 WC",
+        "Zoom-9"
+      ]
+    },
+    {
+      "id": 10153,
+      "make": "SSSR",
+      "models": [
+        "CORE",
+        "DNA 300",
+        "STORM"
+      ]
+    },
+    {
+      "id": 10277,
+      "make": "Stark",
+      "models": [
+        "Varg"
+      ]
+    },
+    {
+      "id": 2852,
+      "make": "Stels",
+      "models": [
+        "Arrow",
+        "ATV",
+        "Delta",
+        "EN250",
+        "Enduro",
+        "Flame",
+        "Flex",
+        "M502N",
+        "RK125",
+        "SB",
+        "Tactic",
+        "Trigger",
+        "UTV",
+        "Vortex",
+        "Zion",
+        "Десна"
+      ]
+    },
+    {
+      "id": 10744,
+      "make": "STN",
+      "models": [
+        "G11",
+        "G5",
+        "G6",
+        "G8",
+        "G9 Pro",
+        "H11",
+        "H9",
+        "T5",
+        "V5",
+        "V8",
+        "V9",
+        "X3",
+        "X6"
+      ]
+    },
+    {
+      "id": 10708,
+      "make": "Storm",
+      "models": [
+        "200 Wild Track",
+        "KTM-01",
+        "MAX 300 X",
+        "MX 250 KKE",
+        "Select 250CC",
+        "STRIKER 500 MAX",
+        "XT-50",
+        "Маугли 50 MAX"
+      ]
+    },
+    {
+      "id": 5851,
+      "make": "Super Soco",
+      "models": [
+        "TC"
+      ]
+    },
+    {
+      "id": 11083,
+      "make": "Surron",
+      "models": [
+        "Light",
+        "Ultra"
+      ]
+    },
+    {
+      "id": 1155,
+      "make": "Suzuki",
+      "models": [
+        "B-King",
+        "Bandit",
+        "Boulevard",
+        "Burgman",
+        "DL",
+        "DR",
+        "DR-Z",
+        "GS",
+        "GSF",
+        "GSR",
+        "GSX",
+        "GSX-R",
+        "GSX-S",
+        "GSX1300R Hayabusa",
+        "GV",
+        "GZ",
+        "Intruder",
+        "Katana",
+        "KingQuad",
+        "QuadSport",
+        "Ran",
+        "RF",
+        "RM",
+        "RM-Z",
+        "Savage",
+        "Sepia",
+        "SFV",
+        "Skywave",
+        "Street Magic",
+        "SV",
+        "TL",
+        "TU",
+        "V-Strom",
+        "Verde",
+        "VL800",
+        "VX",
+        "VZ",
+        "XF"
+      ]
+    },
+    {
+      "id": 5370,
+      "make": "SWM",
+      "models": [
+        "RS"
+      ]
+    },
+    {
+      "id": 10588,
+      "make": "SYCMCC",
+      "models": [
+        "250",
+        "300",
+        "SYC300-14"
+      ]
+    },
+    {
+      "id": 2854,
+      "make": "Sym",
+      "models": [
+        "Crox",
+        "GTS",
+        "Jet",
+        "Joymax",
+        "Joyride",
+        "Maxsym",
+        "Orbit",
+        "Symphoni",
+        "XS"
+      ]
+    },
+    {
+      "id": 11079,
+      "make": "Talaria",
+      "models": [
+        "KOMODO",
+        "MX5",
+        "Sting R"
+      ]
+    },
+    {
+      "id": 11592,
+      "make": "Timpton",
+      "models": [
+        "Bagger",
+        "Bobber",
+        "Bobber S",
+        "Grand Touring",
+        "Special",
+        "X500C"
+      ]
+    },
+    {
+      "id": 2857,
+      "make": "TM Racing",
+      "models": [
+        "EN",
+        "MX"
+      ]
+    },
+    {
+      "id": 10561,
+      "make": "TMBK",
+      "models": [
+        "AERO",
+        "ARROW",
+        "BLAST 400",
+        "BWS",
+        "CLICK",
+        "CORSA 300",
+        "DUKES 200",
+        "DUKES PRO",
+        "ENVY 250",
+        "ENVY 300",
+        "ENVY 300 PRO",
+        "FAHRENHEIT 250 NG",
+        "ICON",
+        "IDEALIST 400",
+        "INDIGO 400",
+        "JUMBO",
+        "KINETIC 300",
+        "KINETIC 300H",
+        "MAGNETIC 300",
+        "MONTANA 250",
+        "MONTANA 250 NG",
+        "NINJA 400",
+        "Pitster SP1",
+        "Pitster SP2",
+        "PORTOFINO",
+        "REVOLTA 450",
+        "REVOLTA 450NC",
+        "RIFLE",
+        "Rigo",
+        "SPORT FS",
+        "SPRINTER 300",
+        "SPRINTER 300H",
+        "Storm Angels 400 Black",
+        "SWIFT 400",
+        "TANK"
+      ]
+    },
+    {
+      "id": 2862,
+      "make": "Triumph",
+      "models": [
+        "America",
+        "Bonneville",
+        "Daytona",
+        "Rocket 3",
+        "Rocket III",
+        "Scrambler",
+        "Speed 400",
+        "Speed Triple",
+        "Speed Twin",
+        "Speedmaster",
+        "Sprint",
+        "Street Triple",
+        "Street Twin",
+        "Thruxton",
+        "Thunderbird",
+        "Tiger",
+        "Trident 660",
+        "Trophy",
+        "TT"
+      ]
+    },
+    {
+      "id": 10782,
+      "make": "TRUVA",
+      "models": [
+        "TR 250"
+      ]
+    },
+    {
+      "id": 10288,
+      "make": "TRX",
+      "models": [
+        "Open 300",
+        "Start",
+        "Thor"
+      ]
+    },
+    {
+      "id": 2863,
+      "make": "TVS",
+      "models": [
+        "Apache"
+      ]
+    },
+    {
+      "id": 10447,
+      "make": "TYE",
+      "models": [
+        "3000"
+      ]
+    },
+    {
+      "id": 2865,
+      "make": "Vento",
+      "models": [
+        "10/10",
+        "City",
+        "Colt",
+        "Corsa",
+        "Inferno",
+        "MAX",
+        "Monster plus 125",
+        "Naked",
+        "Rebellian",
+        "Retro",
+        "Riva 2 CX",
+        "RIVA 2 RX",
+        "Riva 2 SX",
+        "Riva II",
+        "Smart",
+        "V-Thunder",
+        "Verso",
+        "VMC",
+        "VMC AURA",
+        "VMC DISCOVERY",
+        "VMC JET",
+        "VMC NOVA",
+        "VMC ХМАХ"
+      ]
+    },
+    {
+      "id": 2867,
+      "make": "Victory",
+      "models": [
+        "Boardwalk",
+        "Cross Country",
+        "Cross Roads",
+        "Gunner",
+        "Hammer",
+        "Hard ball",
+        "High Ball",
+        "Jackpot",
+        "Judge",
+        "Kingpin tour",
+        "Magnum",
+        "Octane",
+        "V92",
+        "Vegas",
+        "Vision"
+      ]
+    },
+    {
+      "id": 2868,
+      "make": "Viper",
+      "models": [
+        "50QT-10",
+        "Active",
+        "ATV",
+        "Diamondback",
+        "F50",
+        "Fabius",
+        "Fly",
+        "Grand Prix",
+        "Legend",
+        "MX",
+        "Sport",
+        "Storm",
+        "Wind",
+        "ZS"
+      ]
+    },
+    {
+      "id": 5014,
+      "make": "VMC",
+      "models": [
+        "CRUISER 400",
+        "GS 300",
+        "Monster Plus",
+        "Zabel"
+      ]
+    },
+    {
+      "id": 10071,
+      "make": "VOGE",
+      "models": [
+        "300Rally",
+        "300RR",
+        "525AC",
+        "525DSX",
+        "525R",
+        "525RR",
+        "900DSX",
+        "900DSX ADV",
+        "CU 250",
+        "CU525",
+        "CU625",
+        "DS800 Rally",
+        "DSX625",
+        "DSX625 ADV",
+        "R 625",
+        "RR660S",
+        "SR3",
+        "SR4 Max"
+      ]
+    },
+    {
+      "id": 11295,
+      "make": "Wanqiang",
+      "models": [
+        "VR-1-250 PR"
+      ]
+    },
+    {
+      "id": 2871,
+      "make": "Wels",
+      "models": [
+        "125",
+        "250",
+        "Alpha",
+        "ATV",
+        "CRF",
+        "EVO",
+        "HS",
+        "MX",
+        "RT",
+        "Thunder"
+      ]
+    },
+    {
+      "id": 11604,
+      "make": "White Siberia",
+      "models": [
+        "AIR MAX 300",
+        "BARS 320"
+      ]
+    },
+    {
+      "id": 11010,
+      "make": "XGZ",
+      "models": [
+        "G26",
+        "H26",
+        "K26",
+        "KTX-mini-CB300",
+        "N911A-CB300",
+        "N911K-YB300H"
+      ]
+    },
+    {
+      "id": 10495,
+      "make": "Xinguizun",
+      "models": [
+        "250GY",
+        "N911",
+        "NB300"
+      ]
+    },
+    {
+      "id": 2873,
+      "make": "Xingyue",
+      "models": [
+        "XY",
+        "XYST"
+      ]
+    },
+    {
+      "id": 2874,
+      "make": "Xmotos",
+      "models": [
+        "X",
+        "XPR"
+      ]
+    },
+    {
+      "id": 11755,
+      "make": "Y-VOLT",
+      "models": [
+        "Surge V"
+      ]
+    },
+    {
+      "id": 5919,
+      "make": "Yacota",
+      "models": [
+        "ATV",
+        "Dazzle",
+        "DRAGON 125",
+        "DRUID",
+        "Sela",
+        "Sela MAX",
+        "Sirius",
+        "Viking",
+        "Warrior 200",
+        "Н5 125"
+      ]
+    },
+    {
+      "id": 2875,
+      "make": "Yamaha",
+      "models": [
+        "Aerox",
+        "Aprio",
+        "BJ",
+        "BT",
+        "BWS",
+        "Cygnus",
+        "DT",
+        "FJ",
+        "FJR",
+        "FZ",
+        "FZR",
+        "FZS",
+        "Grizzly",
+        "GTS",
+        "Jog",
+        "Kodiak",
+        "Majesty",
+        "MT",
+        "N-Max",
+        "Raptor",
+        "Rhino",
+        "SCR",
+        "T-Max",
+        "TDM",
+        "TDR",
+        "Tracer",
+        "V-Max",
+        "Viking",
+        "Vino",
+        "VK",
+        "Wolverine",
+        "WR",
+        "X-Max",
+        "XJ",
+        "XJR",
+        "XS",
+        "XSR",
+        "XT",
+        "XTZ",
+        "XV",
+        "XVS",
+        "XVZ",
+        "YBR",
+        "YFM",
+        "YS",
+        "YX",
+        "YXZ",
+        "YZ",
+        "YZF"
+      ]
+    },
+    {
+      "id": 2876,
+      "make": "Yamasaki",
+      "models": [
+        "YM"
+      ]
+    },
+    {
+      "id": 2877,
+      "make": "YCF",
+      "models": [
+        "Bigy",
+        "F150",
+        "Start"
+      ]
+    },
+    {
+      "id": 11585,
+      "make": "YPS",
+      "models": [
+        "Basic",
+        "Lite",
+        "Pilot",
+        "Titan"
+      ]
+    },
+    {
+      "id": 2879,
+      "make": "Zero",
+      "models": [
+        "DS"
+      ]
+    },
+    {
+      "id": 2880,
+      "make": "Zipp",
+      "models": [
+        "Raven"
+      ]
+    },
+    {
+      "id": 10292,
+      "make": "ZM",
+      "models": [
+        "Rocker",
+        "Scout"
+      ]
+    },
+    {
+      "id": 2881,
+      "make": "Znen",
+      "models": [
+        "ZN"
+      ]
+    },
+    {
+      "id": 2883,
+      "make": "Zongshen",
+      "models": [
+        "200",
+        "250",
+        "Feiba 200 GARM",
+        "Tundra Premium",
+        "Tundra Standart"
+      ]
+    },
+    {
+      "id": 10249,
+      "make": "Zontes",
+      "models": [
+        "ZT125-C",
+        "ZT125-G1",
+        "ZT125-X",
+        "ZT125U",
+        "ZT200-C2",
+        "ZT200-G1",
+        "ZT200-U1",
+        "ZT350",
+        "ZT350-GK",
+        "ZT350-R1",
+        "ZT350-S",
+        "ZT350-T",
+        "ZT350-X1",
+        "ZT350T",
+        "ZT368-D",
+        "ZT368-E",
+        "ZT368-G",
+        "ZT368-K",
+        "ZT368-M",
+        "ZT703-F",
+        "ZT703-RR",
+        "ZT703-T"
+      ]
+    },
+    {
+      "id": 5758,
+      "make": "Zuum",
+      "models": [
+        "CB",
+        "CR250",
+        "CR300",
+        "CX300",
+        "PX220"
+      ]
+    },
+    {
+      "id": 11343,
+      "make": "ZUUMAV",
+      "models": [
+        "FX NC300",
+        "K5-CB300F",
+        "K9 YBS-300",
+        "А7"
+      ]
+    },
+    {
+      "id": 11670,
+      "make": "ZXMOTO",
+      "models": [
+        "500RR",
+        "820RR"
+      ]
+    },
+    {
+      "id": 2887,
+      "make": "Альфамото",
+      "models": [
+        "Apache",
+        "Charm",
+        "Classic",
+        "Harley",
+        "JJ",
+        "Virginia",
+        "Zebra"
+      ]
+    },
+    {
+      "id": 2889,
+      "make": "Восход",
+      "models": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    {
+      "id": 2891,
+      "make": "Днепр",
+      "models": [
+        "К-650",
+        "К-750",
+        "МТ-10",
+        "МТ-10-36",
+        "МТ-11",
+        "МТ-12",
+        "МТ-16",
+        "МТ-9"
+      ]
+    },
+    {
+      "id": 2892,
+      "make": "ЗиД",
+      "models": [
+        "250 Лис",
+        "300-01",
+        "YX",
+        "Ковровец"
+      ]
+    },
+    {
+      "id": 2894,
+      "make": "ИЖ",
+      "models": [
+        "350",
+        "49",
+        "56",
+        "Планета",
+        "Юнкер",
+        "Юпитер"
+      ]
+    },
+    {
+      "id": 10237,
+      "make": "ИжТехМаш",
+      "models": [
+        "JAEGER 2",
+        "Street",
+        "Белка"
+      ]
+    },
+    {
+      "id": 2897,
+      "make": "Минск",
+      "models": [
+        "2.154",
+        "C",
+        "C4",
+        "CX",
+        "D4",
+        "D49",
+        "Dzik 200",
+        "ERX",
+        "Goose",
+        "Hunter 150",
+        "Lis 125",
+        "M",
+        "M1A",
+        "M1M",
+        "NIX 200",
+        "R250",
+        "Ranger 200",
+        "SCR 250",
+        "TC",
+        "TRX 300",
+        "Vesna",
+        "X 200",
+        "X 250",
+        "ММВЗ"
+      ]
+    },
+    {
+      "id": 10258,
+      "make": "Скаут",
+      "models": [
+        "Сафари"
+      ]
+    },
+    {
+      "id": 2901,
+      "make": "ТМЗ",
+      "models": [
+        "Муравей",
+        "Тула",
+        "Турист"
+      ]
+    },
+    {
+      "id": 1569,
+      "make": "Урал",
+      "models": [
+        "M 66",
+        "M 67",
+        "M-62",
+        "M-63",
+        "Retro",
+        "Tourist",
+        "ИМЗ",
+        "К-750",
+        "М 61",
+        "М 72"
+      ]
+    },
+    {
+      "id": 5019,
+      "make": "Эксклюзив",
+      "models": [
+        "Can-Am Spyder",
+        "Custom",
+        "Гольфкар",
+        "Редкая модель",
+        "Ретро",
+        "Самодельный"
+      ]
+    }
+  ]
+}

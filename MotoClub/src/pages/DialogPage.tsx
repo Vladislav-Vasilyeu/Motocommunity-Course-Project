@@ -11,6 +11,7 @@ import './routes-messages.css'
 import './group-chat.css'
 import { chatPrivacyText as privacyText } from '../features/messages/privacy-copy'
 import { useRealtimeEvent } from '../features/realtime/useRealtimeEvent'
+import { canKeepHistory, type HistoryAnchor } from '../features/realtime/history'
 
 type HistoryState = { key: string; revision: number; userName: string; canSend: boolean; messages: DirectMessage[]; nextCursor: string | null; loading: boolean; error: string }
 const emptyHistory = (key: string, revision = -1): HistoryState => ({ key, revision, userName: '', canSend: true, messages: [], nextCursor: null, loading: true, error: '' })
@@ -22,6 +23,7 @@ export default function DialogPage() {
   const { user, loading: authLoading } = useAuth()
   const key = `${user?.id ?? ''}:${userId ?? ''}`
   const activeKey = useRef(key)
+  const historyAnchor = useRef<HistoryAnchor | undefined>(undefined)
   useLayoutEffect(() => { activeKey.current = key }, [key])
   const [history, setHistory] = useState<HistoryState>(() => emptyHistory(''))
   const [revision, setRevision] = useState(0)
@@ -36,18 +38,33 @@ export default function DialogPage() {
     if (history.key !== key || history.loading || history.revision !== revision) { setRevision(value => value + 1); return }
     setHistory(previous => previous.key === key && !previous.loading ? { ...previous, messages: uniqueMessages([...previous.messages, message]) } : previous)
   })
-  useRealtimeEvent('connect', () => { setRevision(value => value + 1) })
+  useRealtimeEvent('realtime:refresh', () => { setRevision(value => value + 1) })
 
   useEffect(() => {
     if (!valid) return
     const controller = new AbortController()
+    const requestAnchor = historyAnchor.current
     api<MessageHistory>(endpoint, { signal: controller.signal })
-      .then((data) => { if (!controller.signal.aborted) setHistory({ key, revision, userName: data.user.displayName, canSend: data.canSend !== false, messages: data.messages, nextCursor: data.nextCursor, loading: false, error: '' }) })
-      .catch((error: unknown) => { if (!controller.signal.aborted) setHistory({ ...emptyHistory(key, revision), loading: false, error: getErrorMessage(error) }) })
+      .then((data) => {
+        if (controller.signal.aborted) return
+        const continuous = canKeepHistory(key, requestAnchor, data.messages)
+        historyAnchor.current = { key, latestId: data.messages.at(-1)?.id }
+        setHistory(previous => {
+          const keep = previous.key === key && continuous
+          return { key, revision, userName: data.user.displayName, canSend: data.canSend !== false,
+            messages: keep ? uniqueMessages([...previous.messages, ...data.messages]) : data.messages,
+            nextCursor: keep ? previous.nextCursor : data.nextCursor, loading: false, error: '' }
+        })
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return
+        historyAnchor.current = undefined
+        setHistory({ ...emptyHistory(key, revision), loading: false, error: getErrorMessage(error) })
+      })
     return () => controller.abort()
   }, [endpoint, key, revision, valid])
 
-  const current = history.key === key && history.revision === revision ? history : emptyHistory(key, revision)
+  const current = history.key === key ? history : emptyHistory(key, revision)
   const content = draft.key === key ? draft.content : ''
   const sending = sendingKey === key
   const loadingOlder = olderKey === key

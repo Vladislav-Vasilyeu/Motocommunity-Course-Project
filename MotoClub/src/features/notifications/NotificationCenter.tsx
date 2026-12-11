@@ -89,7 +89,7 @@ export default function NotificationCenter() {
   const reload = () => setRevision(value => value + 1)
   useLayoutEffect(() => { alive.current = true; return () => { alive.current = false; mutations.current.forEach(controller => controller.abort()) } }, [])
   useRealtimeEvent('notification', reload)
-  useRealtimeEvent('connect', reload)
+  useRealtimeEvent('realtime:refresh', reload)
   useRealtimeEvent<{ groupId: string }>('group:removed', event => {
     setToasts(previous => previous.filter(notice => notice.groupId !== event.groupId)); reload()
   })

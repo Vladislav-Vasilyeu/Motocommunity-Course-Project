@@ -59,6 +59,8 @@ model User {
   id                     String            @id @default(uuid())
   email                  String            @unique
   sessionVersion         Int               @default(0)
+  deletionRequestedAt    DateTime?
+  deletionScheduledAt    DateTime?
   passwordResetTokens    PasswordResetToken[]
   passwordHash           String?
   googleSubject          String?           @unique
@@ -110,6 +112,7 @@ model User {
   supportReplies         SupportAppeal[] @relation("AppealReviewer")
   reportsSubmitted       Report[]          @relation("ReportReporter")
   reportsReviewed        Report[]          @relation("ReportReviewer")
+  @@index([deletionScheduledAt])
 }
 
 enum ReportTargetType {
@@ -235,7 +238,7 @@ model Community {
   rules       String            @default("")
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
-  owner       User              @relation("CommunityOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  owner       User              @relation("CommunityOwner", fields: [ownerId], references: [id], onDelete: Restrict)
   members     CommunityMember[]
   posts       Post[]
   events      CommunityEvent[]
@@ -557,7 +560,7 @@ model GroupConversation {
   ownerId   String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   members GroupMember[]
   messages GroupMessage[]
   notifications Notification[]
@@ -594,6 +597,12 @@ model PasswordResetToken {
   createdAt DateTime @default(now())
   @@index([userId])
   @@index([expiresAt])
+}
+
+// Transactional queue: files remain retryable after the user and metadata are removed.
+model AccountDeletionFile {
+  storageName String @id
+  createdAt DateTime @default(now())
 }
 
 model SupportAppeal {

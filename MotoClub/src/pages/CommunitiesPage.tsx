@@ -3,8 +3,9 @@ import './reference-social.css'
 import './community-list.css'
 import Icon from '../shared/Icon'
 import { API_URL } from '../shared/api'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
+import { useRealtimeEvent } from '../features/realtime/useRealtimeEvent'
 import { useAuth } from '../features/auth/AuthProvider'
 import { clubText as c } from '../features/community/copy'
 import { countLabel, useLocale } from '../shared/i18n'
@@ -14,7 +15,7 @@ import { useDebouncedValue, usePageResource } from './usePageResource'
 
 type Club = Community & { isOwner: boolean; membershipStatus: 'ACTIVE' | 'PENDING' | 'DECLINED' | 'BANNED' | null }
 type ClubList = { communities: Club[]; total: number; hasMore: boolean; offset: number; limit: number }
-type Scope = 'owned' | 'joined' | 'discover'
+type Scope = 'owned' | 'joined' | 'pending' | 'discover'
 const PAGE_SIZE = 12
 
 function ClubCards({ items, discover }: { items: Club[]; discover: boolean }) {
@@ -26,17 +27,24 @@ function ClubCards({ items, discover }: { items: Club[]; discover: boolean }) {
     return <article className="panel community-card mc-community-card" key={item.id}>
       <div className="mc-community-art" aria-hidden="true">{item.avatarUrl ? <img src={`${API_URL}${item.avatarUrl}`} alt=""/> : <><Icon name="users" size={64}/><span>{item.name.slice(0, 2).toUpperCase()}</span></>}</div>
       <div className="mc-card-body"><p className="eyebrow">{item.city || 'MotoClub'}</p><h3><Link to={`/communities/${item.id}`} state={listState}>{item.name}</Link></h3><p>{item.description || c('Описание пока не добавлено.', 'No description yet.')}</p>
-        {discover && pending && <p className="community-list-status" role="status">{c('Заявка на рассмотрении', 'Application pending')}</p>}
+        {pending && <p className="community-list-status" role="status">{c('Заявка на рассмотрении', 'Application pending')}</p>}
         {discover && banned && <p className="community-list-status">{c('Вы заблокированы в этом клубе', 'You are banned from this club')}</p>}
         {discover && item.membershipStatus === 'DECLINED' && <p className="community-list-status">{c('Заявка отклонена. Можно подать повторно.', 'Application declined. You can apply again.')}</p>}
-        <div className="card-foot"><span>{countLabel(item._count?.members ?? 0, 'member')}</span><Link className="button button-secondary" to={`/communities/${item.id}`} state={listState}>{discover && !pending && !banned ? c('Подать заявку', 'Apply to join') : c('Открыть клуб', 'Open club')}</Link></div>
+        <div className="card-foot"><span>{countLabel(item._count?.members ?? 0, 'member')}</span><Link className="button button-secondary" to={`/communities/${item.id}`} state={listState}>{pending ? c('Открыть заявку', 'View application') : discover && !banned ? c('Подать заявку', 'Apply to join') : c('Открыть клуб', 'Open club')}</Link></div>
       </div>
     </article>
   })}</div>
 }
 
 function useClubList(scope: Scope, search: string, userId: string, offset: number) {
-  return usePageResource<ClubList>(`/api/communities?scope=${scope}&q=${encodeURIComponent(search)}&limit=${PAGE_SIZE}&offset=${offset}`, userId)
+  const resource = usePageResource<ClubList>(`/api/communities?scope=${scope}&q=${encodeURIComponent(search)}&limit=${PAGE_SIZE}&offset=${offset}`, userId)
+  useRealtimeEvent('notification', resource.reload)
+  useRealtimeEvent('realtime:refresh', resource.refresh)
+  useEffect(() => {
+    window.addEventListener('focus', resource.reload)
+    return () => window.removeEventListener('focus', resource.reload)
+  }, [resource.reload])
+  return resource
 }
 
 function Pagination({ data, onPage }: { data: ClubList; onPage: (offset: number) => void }) {
@@ -48,24 +56,25 @@ function Pagination({ data, onPage }: { data: ClubList; onPage: (offset: number)
   </nav>
 }
 
-function ListResult({ resource, search, discover = false, onPage }: { resource: ReturnType<typeof useClubList>; search: string; discover?: boolean; onPage: (offset: number) => void }) {
+function ListResult({ resource, search, discover = false, pending = false, onPage }: { resource: ReturnType<typeof useClubList>; search: string; discover?: boolean; pending?: boolean; onPage: (offset: number) => void }) {
   if (resource.loading) return <LoadingState/>
   if (resource.error) return <ErrorState message={resource.error} onRetry={resource.reload}/>
   if (!resource.data) return null
   const data = resource.data
-  return <>{!data.communities.length ? <EmptyState title={search ? c('Клубы не найдены', 'No clubs found') : c('В этом списке пока нет клубов', 'No clubs in this list yet')} description={search ? c('Измените поисковый запрос.', 'Try another search.') : discover ? c('Здесь появятся клубы, в которые можно подать заявку.', 'Clubs you can apply to will appear here.') : c('Найдите клуб по интересам или создайте свой.', 'Find a club for your interests or create your own.')}/> : <ClubCards items={data.communities} discover={discover}/>}
+  return <>{!data.communities.length ? <EmptyState title={search ? c('Клубы не найдены', 'No clubs found') : pending ? c('Нет заявок на рассмотрении', 'No pending applications') : c('В этом списке пока нет клубов', 'No clubs in this list yet')} description={search ? c('Измените поисковый запрос.', 'Try another search.') : pending ? c('Здесь будут клубы, в которых вы ожидаете принятия. Найдите клуб и подайте заявку.', 'Clubs where you are awaiting acceptance will appear here. Find a club and apply.') : discover ? c('Здесь появятся клубы, в которые можно подать заявку.', 'Clubs you can apply to will appear here.') : c('Найдите клуб по интересам или создайте свой.', 'Find a club for your interests or create your own.')}/> : <ClubCards items={data.communities} discover={discover}/>}
     <Pagination data={data} onPage={onPage}/></>
 }
 
 function PersonalClubs({ search, userId }: { search: string; userId: string }) {
   const [ownedOffset, setOwnedOffset] = useState(0)
   const [joinedOffset, setJoinedOffset] = useState(0)
+  const [pendingOffset, setPendingOffset] = useState(0)
   const owned = useClubList('owned', search, userId, ownedOffset)
   const joined = useClubList('joined', search, userId, joinedOffset)
-  if (!search && owned.data?.total === 0 && joined.data?.total === 0) return <EmptyState title={c('У вас пока нет клубов', 'You have no clubs yet')} description={c('Вы ещё не создали клуб и не состоите в других. Найдите свой клуб или создайте новый.', 'You have not created or joined a club yet. Find your club or start a new one.')} action={<div className="community-list-actions"><Link className="button button-primary" to="/communities?view=discover">{c('Найти клуб', 'Find a club')}</Link><Link className="button button-secondary" to="/communities/new">{c('Создать клуб', 'Create club')}</Link></div>}/>
-  return <>{(['owned', 'joined'] as const).map(scope => {
-    const resource = scope === 'owned' ? owned : joined
-    return <section className="community-list-section" key={scope} aria-labelledby={`clubs-${scope}`}><div className="community-list-section-heading"><h2 id={`clubs-${scope}`}>{scope === 'owned' ? c('Мои клубы', 'My clubs') : c('Я участник', 'Clubs I joined')}</h2>{resource.data && <span>{countLabel(resource.data.total, 'club')}</span>}</div><ListResult resource={resource} search={search} onPage={scope === 'owned' ? setOwnedOffset : setJoinedOffset}/></section>
+  const pending = useClubList('pending', search, userId, pendingOffset)
+  return <>{(['owned', 'joined', 'pending'] as const).map(scope => {
+    const resource = scope === 'owned' ? owned : scope === 'joined' ? joined : pending
+    return <section className="community-list-section" key={scope} aria-labelledby={`clubs-${scope}`}><div className="community-list-section-heading"><h2 id={`clubs-${scope}`}>{scope === 'owned' ? c('Мои клубы', 'My clubs') : scope === 'joined' ? c('Я участник', 'Clubs I joined') : c('Мои заявки', 'My applications')}</h2>{resource.data && <span>{countLabel(resource.data.total, 'club')}</span>}</div><ListResult resource={resource} search={search} pending={scope === 'pending'} onPage={scope === 'owned' ? setOwnedOffset : scope === 'joined' ? setJoinedOffset : setPendingOffset}/></section>
   })}</>
 }
 
@@ -89,7 +98,7 @@ export default function CommunitiesPage() {
   }
   const search = useDebouncedValue(query.trim())
   return <div className="community-list-page">
-    <div className="mc-social-heading"><PageTitle eyebrow={c('Сообщество', 'Community')} title={discover ? c('Найти клуб', 'Find a club') : c('Клубы', 'Clubs')} description={discover ? c('Найдите клуб по интересам. Участником вы станете после одобрения заявки.', 'Find a club for your interests. Membership starts when your application is approved.') : c('Клубы, которыми вы управляете, и клубы, в которых вы участвуете.', 'Clubs you own and clubs you belong to.')} action={user && <div className="community-list-actions"><Link className={`button ${discover ? 'button-secondary' : 'button-primary'}`} to={discover ? '/communities' : '/communities?view=discover'}>{discover ? c('К моим клубам', 'Back to my clubs') : c('Найти клуб', 'Find a club')}</Link><Link className="button button-secondary" to="/communities/new">{c('Создать клуб', 'Create club')}</Link></div>}/></div>
+    <div className="mc-social-heading"><PageTitle eyebrow={c('Сообщество', 'Community')} title={discover ? c('Найти клуб', 'Find a club') : c('Клубы', 'Clubs')} description={discover ? c('Найдите клуб по интересам. Участником вы станете после одобрения заявки.', 'Find a club for your interests. Membership starts when your application is approved.') : c('Ваши клубы, участие и заявки, ожидающие принятия.', 'Your clubs, memberships and applications awaiting acceptance.')} action={user && <div className="community-list-actions"><Link className={`button ${discover ? 'button-secondary' : 'button-primary'}`} to={discover ? '/communities' : '/communities?view=discover'}>{discover ? c('К моим клубам', 'Back to my clubs') : c('Найти клуб', 'Find a club')}</Link><Link className="button button-secondary" to="/communities/new">{c('Создать клуб', 'Create club')}</Link></div>}/></div>
     {!loading && !user && <div className="panel community-list-login"><p>{c('Войдите, чтобы видеть свои клубы и подавать заявки на вступление.', 'Sign in to see your clubs and apply to join.')}</p><Link className="button button-primary" to="/login">{c('Войти', 'Sign in')}</Link></div>}
     <div className="mc-social-toolbar community-list-search"><label className="search-field"><span>{c('Поиск клубов', 'Search clubs')}</span><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={c('Название или город', 'Name or city')}/></label></div>
     {loading ? <LoadingState/> : discover ? <DiscoverClubs key={`discover:${user?.id ?? ''}:${search}`} userId={user?.id ?? ''} search={search}/> : <PersonalClubs key={`personal:${user!.id}:${search}`} userId={user!.id} search={search}/>}

@@ -5,6 +5,7 @@ import { useLocale } from '../../shared/i18n'
 import type { User } from '../../shared/types'
 import Avatar from '../../shared/Avatar'
 import { profileCopy as p } from './copy'
+import { uploadMedia } from '../media/uploadMedia'
 import './profile-photo.css'
 
 export default function ProfilePhoto() {
@@ -28,8 +29,7 @@ export default function ProfilePhoto() {
       let mediaId: string | null = null
       if (!remove) {
         if (!file) return
-        const form = new FormData(); form.append('files', file)
-        const result = await api<{ media: { id: string }[] }>('/api/media', { method: 'POST', body: form })
+        const result = await uploadMedia([file])
         mediaId = result.media[0].id
       }
       const result = await api<{ user: User }>('/api/profile/avatar', { method: 'PATCH', body: JSON.stringify({ mediaId }) })

@@ -13,6 +13,7 @@ import PasswordInput from '../shared/PasswordInput'
 
 function getGoogleError(code: string | null) {
   switch (code) {
+    case 'account_deleted': return t('Срок восстановления аккаунта истёк. Аккаунт удаляется без возможности восстановления.')
     case 'blocked': return t('Аккаунт заблокирован администратором')
     case 'cancelled':
       return t("Вход через Google отменён. Вы можете попробовать снова.")
@@ -28,12 +29,18 @@ function getGoogleError(code: string | null) {
 }
 
 export default function AuthPage() {
-  useLocale()
-  const { pathname } = useLocation()
+  const { intlLocale } = useLocale()
+  const { pathname, state: locationState } = useLocation()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { user, signIn, signUp, loading } = useAuth()
   const isRegister = pathname === '/register'
+  const requestedEmail = typeof locationState?.registrationEmail === 'string' ? locationState.registrationEmail.trim() : ''
+  const registrationEmail = requestedEmail.length <= 254 && /^\S+@\S+\.\S+$/.test(requestedEmail) ? requestedEmail : ''
+  const deletionDate = typeof locationState?.deletionScheduledAt === 'string' ? new Date(locationState.deletionScheduledAt) : null
+  const deletionDeadline = deletionDate && Number.isFinite(deletionDate.getTime())
+    ? new Intl.DateTimeFormat(intlLocale, { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' }).format(deletionDate) + ' UTC'
+    : null
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [googleEnabled, setGoogleEnabled] = useState(false)
@@ -83,12 +90,13 @@ export default function AuthPage() {
         title={isRegister ? t("Создать аккаунт") : t("Войти")}
         description={isRegister ? t("Присоединяйтесь к сообществу райдеров.") : t("Войдите, чтобы публиковать и сохранять изменения.")}
       />
-      <form className="auth-form mc-auth-form" onSubmit={submit}>
+      <form className="auth-form mc-auth-form" key={pathname} onSubmit={submit}>
+        {!isRegister && deletionDeadline && <p className="success-message" role="status">{t('Удаление запланировано на {date}. Войдите до этого срока, чтобы сохранить аккаунт.', { date: deletionDeadline })}</p>}
         {googleError && <p className="form-error" role="alert">{t(googleError)}</p>}
         {isRegister && (
           <label>{t("Имя")}<input name="displayName" minLength={2} maxLength={60} autoComplete="name" required /></label>
         )}
-        <label>Email<input name="email" type="email" maxLength={254} autoComplete="email" required /></label>
+        <label>Email<input name="email" type="email" maxLength={254} autoComplete="email" defaultValue={isRegister ? registrationEmail : ''} required /></label>
         <label>
           {' '}{t("Пароль")}{' '}<PasswordInput strengthPolicy={isRegister} name="password" minLength={10} maxLength={128}
             autoComplete={isRegister ? 'new-password' : 'current-password'} required />

@@ -23,3 +23,6 @@
   .community-list-actions .button { flex:1 1 140px; }
   .community-list-page .mc-card-body { padding:18px; }
 }
+
+#club-applications { scroll-margin-block-start:100px; }
+#club-applications:focus-visible { outline:2px solid var(--text); outline-offset:4px; }

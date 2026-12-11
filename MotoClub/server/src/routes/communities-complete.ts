@@ -14,7 +14,7 @@ r.get('/api/communities', optionalAuth, async (q,s)=>{
  const limit=Math.floor(Math.min(200,Math.max(1,number(q.query.limit,100)||100))),offset=Math.floor(Math.max(0,number(q.query.offset,0)));
  const scope=q.query.scope;
  if(scope!==undefined&&scope!=='all'){
-  if(scope!=='owned'&&scope!=='joined'&&scope!=='discover')throw new CommunityError(400,'INVALID_INPUT','Неизвестный список клубов');
+  if(scope!=='owned'&&scope!=='joined'&&scope!=='pending'&&scope!=='discover')throw new CommunityError(400,'INVALID_INPUT','Неизвестный список клубов');
   s.json(await listCommunities(scope,q.userId,search,limit,offset));return;
  }
  s.json({communities:await prisma.community.findMany({where:search?{OR:[{name:{contains:search,mode:'insensitive'}},{city:{contains:search,mode:'insensitive'}},{description:{contains:search,mode:'insensitive'}}]}:{},orderBy:{createdAt:'desc'},take:limit,skip:offset,include:{_count:{select:{members:{where:{status:'ACTIVE',user:{role:{not:'ADMIN'}}}},posts:true}}}})});
@@ -26,7 +26,7 @@ r.delete('/api/communities/:id',requireAuth,async(q,s)=>{const id=param(q.params
 r.post('/api/communities/:id/chat/join',requireAuth,async(q,s)=>{s.json({group:await joinClubChat(param(q.params.id),q.userId!)});});
 r.post('/api/communities/:id/join',requireAuth,async(q,s)=>{s.json(await applyToCommunity(param(q.params.id),q.userId!));});
 r.delete('/api/communities/:id/membership',requireAuth,async(q,s)=>{await withdrawMembership(param(q.params.id),q.userId!);s.json({ok:true});});
-r.get('/api/communities/:id/members',optionalAuth,async(q,s)=>{const id=param(q.params.id);const a=await access(prisma,id,q.userId);const members=await prisma.communityMember.findMany({where:{communityId:id,user:{role:{not:'ADMIN'}},status:{in:a.canManage?['ACTIVE','BANNED']:['ACTIVE']}},include:{user:{select:publicUser}},orderBy:{joinedAt:'asc'},take:500});const applications=a.canEdit?await prisma.communityMember.findMany({where:{communityId:id,status:'PENDING',user:{role:{not:'ADMIN'}}},include:{user:{select:publicUser}},orderBy:{joinedAt:'asc'},take:500}):[];s.json({members,applications,owner:a.community.owner});});
+r.get('/api/communities/:id/members',optionalAuth,async(q,s)=>{const id=param(q.params.id);const a=await access(prisma,id,q.userId);const members=await prisma.communityMember.findMany({where:{communityId:id,user:{role:{not:'ADMIN'}},status:{in:a.canManage?['ACTIVE','BANNED']:['ACTIVE']}},include:{user:{select:publicUser}},orderBy:{joinedAt:'asc'},take:500});const applications=a.canManage?await prisma.communityMember.findMany({where:{communityId:id,status:'PENDING',user:{role:{not:'ADMIN'}}},include:{user:{select:publicUser}},orderBy:{joinedAt:'asc'},take:500}):[];s.json({members,applications,owner:a.community.owner});});
 r.patch('/api/communities/:id/applications/:userId',requireAuth,async(q,s)=>{const action=q.body?.action;if(action!=='ACCEPT'&&action!=='DECLINE')throw new CommunityError(400,'INVALID_ACTION','Неизвестное действие');await reviewApplication(param(q.params.id),param(q.params.userId),q.userId!,action);s.json({ok:true});});
 r.patch('/api/communities/:id/members/:userId',requireAuth,async(q,s)=>{const id=param(q.params.id),userId=param(q.params.userId), action=q.body?.action; if(!['PROMOTE','DEMOTE','BAN','UNBAN','REMOVE','TRANSFER'].includes(action)) throw new CommunityError(400,'INVALID_ACTION','Неизвестное действие');
  let chatGroupId:string|null=null;

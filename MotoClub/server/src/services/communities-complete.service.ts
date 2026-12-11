@@ -17,32 +17,38 @@ export async function access(db: Prisma.TransactionClient, id:string, userId?:st
   const isChatMember=Boolean(chatGroupId&&userId&&await db.groupMember.findUnique({where:{groupId_userId:{groupId:chatGroupId,userId}},select:{userId:true}}));
   return { community, chatGroupId, isChatMember, member, membershipStatus:member?.status??null, isMember:isOwner || member?.status === 'ACTIVE', isOwner, isAdmin, canManage, canEdit:!!actor && !actor.isBlocked && (isOwner || isAdmin), isBanned:member?.status==='BANNED' };
 }
+// Only the owner and active club moderators receive membership queue updates.
+async function applicationRecipients(db: Prisma.TransactionClient, communityId:string, ownerId:string) {
+  const users=await db.user.findMany({where:{isBlocked:false,role:{not:'ADMIN'},OR:[{id:ownerId},{communityMemberships:{some:{communityId,status:'ACTIVE',role:'MODERATOR'}}}]},select:{id:true}});
+  return users.map(user=>user.id);
+}
 // The community lock serializes application, withdrawal, review and member actions.
 export async function applyToCommunity(id:string,userId:string) {
   const result=await prisma.$transaction(async db=>{
     await db.$queryRaw`SELECT id FROM "Community" WHERE id = ${id} FOR UPDATE`;
     const a=await access(db,id,userId);
     if(a.isBanned)throw new CommunityError(403,'COMMUNITY_BANNED','Вы исключены из клуба');
-    if(a.isMember||a.member?.status==='PENDING')return {membershipStatus:a.member?.status??'ACTIVE',recipientId:null};
+    if(a.isMember||a.member?.status==='PENDING')return {membershipStatus:a.member?.status??'ACTIVE',recipientIds:[] as string[]};
     await db.communityMember.upsert({where:{communityId_userId:{communityId:id,userId}},create:{communityId:id,userId,status:'PENDING',role:'MEMBER'},update:{status:'PENDING',role:'MEMBER',joinedAt:new Date()}});
-    await createNotification(db,'COMMUNITY_JOIN_REQUEST',userId,a.community.ownerId,{communityId:id,preview:a.community.name});
-    return {membershipStatus:'PENDING',recipientId:a.community.ownerId};
+    const recipientIds=(await applicationRecipients(db,id,a.community.ownerId)).filter(recipientId=>recipientId!==userId);
+    await Promise.all(recipientIds.map(recipientId=>createNotification(db,'COMMUNITY_JOIN_REQUEST',userId,recipientId,{communityId:id,preview:a.community.name})));
+    return {membershipStatus:'PENDING',recipientIds};
   });
-  if(result.recipientId)await publishNotifications(result.recipientId);
+  await Promise.all(result.recipientIds.map(publishNotifications));
   return {ok:true,membershipStatus:result.membershipStatus};
 }
 export async function withdrawMembership(id:string,userId:string) {
   let removedChatId:string|null=null;
-  const recipientId=await prisma.$transaction(async db=>{
+  const recipientIds=await prisma.$transaction(async db=>{
     await db.$queryRaw`SELECT id FROM "Community" WHERE id = ${id} FOR UPDATE`;
     const a=await access(db,id,userId);
     if(a.isOwner)throw new CommunityError(409,'OWNER_MUST_TRANSFER','Сначала передайте владение клубом');
     await db.communityMember.deleteMany({where:{communityId:id,userId,status:{in:['ACTIVE','PENDING','DECLINED']}}});
     await db.eventParticipant.deleteMany({where:{userId,event:{communityId:id,startsAt:{gt:new Date()}}}});
     removedChatId=await revokeClubChat(db,id,userId);
-    return a.community.ownerId;
+    return applicationRecipients(db,id,a.community.ownerId);
   });
-  await publishNotifications(recipientId);
+  await Promise.all(recipientIds.map(publishNotifications));
   await publishClubChat(removedChatId,userId);
 }
 export async function reviewApplication(id:string,userId:string,actorId:string,action:'ACCEPT'|'DECLINE') {
@@ -50,15 +56,15 @@ export async function reviewApplication(id:string,userId:string,actorId:string,a
   const changed=await prisma.$transaction(async db=>{
     await db.$queryRaw`SELECT id FROM "Community" WHERE id = ${id} FOR UPDATE`;
     const a=await access(db,id,actorId);
-    if(!a.canEdit)throw new CommunityError(403,'FORBIDDEN','Заявки рассматривает владелец клуба');
+    if(!a.canManage)throw new CommunityError(403,'FORBIDDEN','Заявки рассматривает владелец или модератор клуба');
     const member=await db.communityMember.findUnique({where:{communityId_userId:{communityId:id,userId}}});
     if(!member||member.status!=='PENDING')throw new CommunityError(409,'APPLICATION_NOT_PENDING','Заявка уже рассмотрена или отозвана');
     await db.communityMember.update({where:{communityId_userId:{communityId:id,userId}},data:{status:action==='ACCEPT'?'ACTIVE':'DECLINED',role:'MEMBER',...(action==='ACCEPT'?{joinedAt:new Date()}:{})}});
     if(action==='ACCEPT')chatGroupId=await enrollClubChat(db,a.community,userId);
     await createNotification(db,action==='ACCEPT'?'COMMUNITY_JOIN_ACCEPTED':'COMMUNITY_JOIN_DECLINED',actorId,userId,{communityId:id,preview:a.community.name});
-    return true;
+    return applicationRecipients(db,id,a.community.ownerId);
   });
-  if(changed)await publishNotifications(userId);
+  await Promise.all([...new Set([userId,...changed])].map(publishNotifications));
   await publishClubChat(chatGroupId);
 }
 export async function managed(id:string,userId:string,ownerOnly=false) { const a=await access(prisma,id,userId); if (!(ownerOnly?a.canEdit:a.canManage)) throw new CommunityError(403,'FORBIDDEN','Недостаточно прав в клубе'); return a; }

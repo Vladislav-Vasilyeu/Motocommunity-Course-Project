@@ -36,7 +36,7 @@ export default function GroupSettingsPage() {
   const people = usePageResource<{ users: {id:string;displayName:string}[] }>(user && canManage && search.length >= 2 ? `/api/users?search=${encodeURIComponent(search)}` : null, user?.id)
   useRealtimeEvent<{groupId:string}>('group:changed', event => { if(event.groupId === groupId) resource.reload() })
   useRealtimeEvent<{groupId:string}>('group:removed', event => { if(event.groupId === groupId) navigate('/messages', {replace:true}) })
-  useRealtimeEvent('connect', resource.reload)
+  useRealtimeEvent('realtime:refresh', resource.refresh)
   async function operation(path:string, method:string, body?:object, leave=false) {
     if(pending) return
     if ((method === 'DELETE' || path === '/owner' || leave) && !await confirmAction(c(leave && clubChat ? 'Выйти из чата клуба? Вы останетесь участником клуба и сможете вернуться.' : leave ? 'Выйти из группы' : path === '/owner' ? 'Передать права' : 'Удалить участника'), { danger: method === 'DELETE' || leave })) return

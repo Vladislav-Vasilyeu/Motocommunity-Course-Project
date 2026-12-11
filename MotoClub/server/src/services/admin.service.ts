@@ -1,3 +1,4 @@
+import { isStoredMediaName } from './media-storage.service.js';
 import { prisma } from '../db/client.js';
 import { CommunityError } from './communities-complete.service.js';
 import type { Prisma, UserRole } from '../generated/prisma/client.js';
@@ -107,7 +108,7 @@ export async function adminTargetPreview(type: string, id: string) {
   throw new CommunityError(400, 'INVALID_TARGET', 'Неизвестный тип объекта');
 }
 export async function adminMedia(id: string) {
-  const media = await prisma.mediaAsset.findUnique({ where: { id }, select: { storageName: true, mimeType: true } });
-  if (!media || !/^[a-zA-Z0-9-]+\.[a-zA-Z0-9]+$/.test(media.storageName) || !['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm', 'video/quicktime'].includes(media.mimeType)) throw new CommunityError(404, 'NOT_FOUND', 'Файл не найден');
+  const media = await prisma.mediaAsset.findUnique({ where: { id }, select: { storageName: true, mimeType: true, size: true } });
+  if (!media || !isStoredMediaName(media.storageName) || !['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm', 'video/quicktime'].includes(media.mimeType)) throw new CommunityError(404, 'NOT_FOUND', 'Файл не найден');
   return media;
 }

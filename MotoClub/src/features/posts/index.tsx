@@ -42,6 +42,7 @@ function PostsFeedContent({communityId,authorId,saved=false,canPost=true,canRevi
   const load=useCallback(async(keepRows=false)=>{const current=++requestId.current;setLoading(true);setError('');if(page===1&&!keepRows)setRows([]);try{const query=new URLSearchParams({search,page:String(page)});if(communityId)query.set('communityId',communityId);if(authorId)query.set('authorId',authorId);if(savedOnly)query.set('saved','1');if(following)query.set('following','1');if(communityId&&clubView==='mine')query.set('submissions','1');if(communityId&&clubView==='review')query.set('review','1');const data=await api<{posts:RichPost[];hasMore:boolean}>(`/api/posts?${query}`);if(current!==requestId.current)return;setRows(prev=>page===1?data.posts:[...prev,...data.posts.filter(post=>!prev.some(old=>old.id===post.id))]);setMore(data.hasMore)}catch(err){if(current===requestId.current)setError(getErrorMessage(err))}finally{if(current===requestId.current)setLoading(false)}},[search,page,communityId,authorId,savedOnly,following,clubView,user?.id])
   useEffect(()=>{void load();return()=>{requestId.current++}},[load])
   useRealtimeEvent('notification',()=>{if(communityId&&canReview&&clubView==='review')void load(true)})
+  useRealtimeEvent('realtime:refresh',()=>{if(communityId&&page===1)void load(true)})
   return <div className="mc-feed" id={communityId?'club-posts':undefined}>
     <div className="mc-feed-toolbar">
       {!authorId&&<div className="mc-feed-tabs" role="group" aria-label={p('Лента')}>

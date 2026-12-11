@@ -13,6 +13,7 @@ export const apiErrorKeys: Record<string, string> = {
  ADMIN_WORKSPACE_ONLY:'Служебная учётная запись используется только для администрирования',
 
   PASSWORD_RESET_UNAVAILABLE: 'Восстановление пароля временно недоступно. Попробуйте позже.',
+  RESET_ACCOUNT_NOT_FOUND: 'Аккаунт с этим email не найден. Создайте аккаунт, чтобы присоединиться к MotoClub.',
   RESET_RATE_LIMITED: 'Слишком много запросов. Попробуйте через 15 минут.',
   PASSWORD_MISMATCH: 'Пароли не совпадают',
   INVALID_RESET_TOKEN: 'Ссылка недействительна, уже использована или срок её действия истёк. Запросите новую.',

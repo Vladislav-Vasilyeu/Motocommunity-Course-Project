@@ -2,7 +2,7 @@ import { validPassword, passwordRequirements } from '../lib/password-policy.js';
 import { createHash } from "node:crypto";
 import { Router, type RequestHandler } from "express";
 import { sessionCookieOptions } from "../lib/auth.js";
-import { InvalidResetToken, PasswordReused, WeakPassword, PasswordResetUnavailable, requestPasswordReset, resetPassword } from "../services/password-reset.service.js";
+import { InvalidResetToken, PasswordReused, WeakPassword, PasswordResetUnavailable, ResetAccountNotFound, requestPasswordReset, resetPassword } from "../services/password-reset.service.js";
 
 export const passwordResetRouter = Router();
 const buckets = new Map<string, { count: number; until: number }>();
@@ -31,6 +31,7 @@ passwordResetRouter.post("/api/auth/forgot-password", async (request, response, 
     await requestPasswordReset(email);
     response.status(202).json({ accepted: true });
   } catch (error) {
+    if (error instanceof ResetAccountNotFound) { response.status(404).json({ error: { code: "RESET_ACCOUNT_NOT_FOUND", message: "Аккаунт с этим email не найден. Создайте аккаунт, чтобы присоединиться к MotoClub." } }); return; }
     if (error instanceof PasswordResetUnavailable) { response.status(503).json({ error: { code: "PASSWORD_RESET_UNAVAILABLE", message: "Восстановление пароля временно недоступно. Попробуйте позже." } }); return; }
     next(error);
   }

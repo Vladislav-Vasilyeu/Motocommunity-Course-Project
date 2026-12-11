@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { api, API_URL, getErrorMessage } from '../../shared/api'
+import { API_URL, getErrorMessage } from '../../shared/api'
 import { useLocale } from '../../shared/i18n'
 import { p } from '../posts/copy'
 import './media.css'
 import ImagePreview from './ImagePreview'
+import { uploadMedia } from './uploadMedia'
 
 export type MediaItem = { id: string; mimeType: string; originalName?: string; size?: number; url?: string }
 export function mediaUrl(item: MediaItem) { return `${API_URL}/api/media/${encodeURIComponent(item.id)}` }
@@ -22,7 +23,7 @@ export default function MediaUploader({ value, onChange, disabled = false, maxFi
     if (files.length + value.length > maxFiles) { setError(p('Не более 8 файлов')); return }
     if (files.some(file => file.size > (file.type.startsWith('image/') ? 10 : 50) * 1024 * 1024)) { setError(p('Фото до 10 МБ, видео до 50 МБ')); return }
     setBusy(true); onBusyChange?.(true)
-    try { const form = new FormData(); files.forEach(file => form.append('files', file)); const result = await api<{media: MediaItem[]}>('/api/media', { method: 'POST', body: form }); onChange([...value, ...result.media]) }
+    try { const result = await uploadMedia(files); onChange([...value, ...result.media]) }
     catch(err) { setError(getErrorMessage(err)) }
     finally { setBusy(false); onBusyChange?.(false) }
   }}/></label><small>{busy ? p('Загружаю…') : p('До 8 файлов: фото до 10 МБ, видео до 50 МБ.')}</small>{error && <p role="alert" className="error-text">{error}</p>}<MediaGallery items={value}/>{value.length > 0 && <ul className="mc-media-removals">{value.map((item, index) => <li key={item.id}><span>{item.originalName || `${p('Фото')} ${index + 1}`}</span><button type="button" className="button button-quiet" disabled={disabled || busy} onClick={() => onChange(value.filter(row => row.id !== item.id))} aria-label={`${p('Удалить вложение')} ${index + 1}`}>×</button></li>)}</ul>}</div>
