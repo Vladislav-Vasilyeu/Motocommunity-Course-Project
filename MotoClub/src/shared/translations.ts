@@ -1,5 +1,6 @@
 // Russian source strings are stable dictionary keys. Add a dictionary and locale config to support another language.
 export const en: Record<string, string> = {
+  'Редактирование доступно в течение 24 часов после создания публикации. Вы можете удалить её.': 'Posts can be edited within 24 hours of creation. You can still delete this post.',
   'Сначала передайте владение клубами и группами другому пользователю':'Transfer ownership of clubs and groups to another user first','Служебная учётная запись':'Service account',
 
   'Поддержка':'Support','Безопасность аккаунта':'Account security','Служебная учётная запись используется только для администрирования':'This service account is only used for administration',

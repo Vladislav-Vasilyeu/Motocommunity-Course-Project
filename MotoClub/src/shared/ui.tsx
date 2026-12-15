@@ -1,6 +1,7 @@
 import { t, useLocale } from './i18n'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
+import { safeReturnTo } from './auth-return'
 
 export function PageTitle({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: ReactNode }) {
   useLocale()
@@ -24,7 +25,9 @@ export function EmptyState({ title, description, action }: { title: string; desc
 
 export function SignInRequired({ description }: { description: string }) {
   useLocale()
-  return <EmptyState title={t('Войдите в аккаунт')} description={t(description)} action={<Link className="button button-primary" to="/login">{t('Войти')}</Link>}/>
+  const location = useLocation()
+  const returnTo = safeReturnTo(location.pathname + location.search + location.hash)
+  return <EmptyState title={t('Войдите в аккаунт')} description={t(description)} action={<Link className="button button-primary" to={`/login?${new URLSearchParams({ returnTo })}`}>{t('Войти')}</Link>}/>
 }
 
 export function LoginPrompt({ children = t('Чтобы выполнить это действие, войдите в аккаунт.') }: { children?: ReactNode }) {

@@ -1,8 +1,8 @@
 export const accountTranslations: Record<string, string> = {
   "Ограничение действует на новые обращения. Пользователи, которым вы уже написали, могут ответить.":
     "The restriction applies to new conversations. People you have already messaged can reply.",
-  "Пароль: 10–128 символов, минимум одна буква, цифра и специальный символ":
-    "Password: 10–128 characters, including a letter, a digit and a special character",
+  "Пароль: 10–128 символов с буквой, цифрой и спецсимволом или 14–128 символов со строчными, прописными буквами и цифрами":
+    "Password: 10–128 characters with a letter, a digit and a special character, or 14–128 characters with lowercase letters, uppercase letters and digits",
   "Надёжность пароля": "Password strength",
   "Слабый пароль": "Weak password",
   "Надёжный пароль": "Strong password",

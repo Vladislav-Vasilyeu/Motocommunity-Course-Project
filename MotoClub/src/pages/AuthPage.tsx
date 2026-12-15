@@ -10,6 +10,7 @@ import { formObject } from '../shared/types'
 import { PageTitle } from '../shared/ui'
 import './AuthPage.css'
 import PasswordInput from '../shared/PasswordInput'
+import { safeReturnTo } from '../shared/auth-return'
 
 function getGoogleError(code: string | null) {
   switch (code) {
@@ -35,6 +36,11 @@ export default function AuthPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const { user, signIn, signUp, loading } = useAuth()
   const isRegister = pathname === '/register'
+  const returnTo = safeReturnTo(searchParams.get('returnTo'))
+  const alternateParams = new URLSearchParams()
+  if (searchParams.has('returnTo')) alternateParams.set('returnTo', returnTo)
+  if (isRegister && searchParams.get('googleError') === 'email_in_use') alternateParams.set('googleError', 'email_in_use')
+  const alternateAuth = `${isRegister ? '/login' : '/register'}${alternateParams.size ? `?${alternateParams}` : ''}`
   const requestedEmail = typeof locationState?.registrationEmail === 'string' ? locationState.registrationEmail.trim() : ''
   const registrationEmail = requestedEmail.length <= 254 && /^\S+@\S+\.\S+$/.test(requestedEmail) ? requestedEmail : ''
   const deletionDate = typeof locationState?.deletionScheduledAt === 'string' ? new Date(locationState.deletionScheduledAt) : null
@@ -46,6 +52,8 @@ export default function AuthPage() {
   const [googleEnabled, setGoogleEnabled] = useState(false)
   const pendingGoogleLink = useRef(false)
   const googleError = getGoogleError(searchParams.get('googleError'))
+
+  useEffect(() => { setError('') }, [pathname])
 
   useEffect(() => {
     if (loading || user) return
@@ -70,7 +78,7 @@ export default function AuthPage() {
     try {
       if (isRegister) await signUp(String(data.displayName), String(data.email), String(data.password))
       else await signIn(String(data.email), String(data.password))
-      navigate(pendingGoogleLink.current ? '/settings?connectGoogle=1' : '/')
+      navigate(pendingGoogleLink.current ? '/settings?connectGoogle=1' : returnTo, { replace: true })
     } catch (err) {
       if (err instanceof ApiError && err.code === 'USER_BLOCKED') { navigate('/blocked', { replace: true }); return }
       setError(getErrorMessage(err))
@@ -113,7 +121,7 @@ export default function AuthPage() {
         )}
         <p>
           {isRegister ? t("Уже зарегистрированы?") : t("Впервые в MotoClub?")}{' '}
-          <Link to={isRegister ? `/login${searchParams.get('googleError') === 'email_in_use' ? '?googleError=email_in_use' : ''}` : '/register'}>{isRegister ? t("Войти") : t("Создать аккаунт")}</Link>
+          <Link to={alternateAuth}>{isRegister ? t("Войти") : t("Создать аккаунт")}</Link>
         </p>
       </form>
     </section>

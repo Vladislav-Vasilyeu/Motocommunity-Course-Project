@@ -8,7 +8,6 @@ export const supportTranslations: Record<string,string> = {
  'Публикация уже рассмотрена или изменена':'This post has already been reviewed or changed',
  'Публикация ещё не одобрена':'This post has not been approved yet',
  'Опишите решение: от 10 до 1000 символов':'Describe your decision in 10 to 1000 characters',
- 'Пароль должен содержать буквы, цифры и специальный символ (10–128 символов)':'Use letters, numbers and a special character (10–128 characters)',
  'Новый пароль должен отличаться от текущего':'The new password must differ from the current password',
  'Первая страница':'First page', 'Последняя страница':'Last page',
  'Поиск обращений':'Search appeals', 'Имя, email или текст обращения':'Name, email or appeal text',

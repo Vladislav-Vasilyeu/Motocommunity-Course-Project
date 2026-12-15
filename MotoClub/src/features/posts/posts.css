@@ -2,7 +2,7 @@
 .mc-feed-toolbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:20px; }
 .mc-feed-tabs { display:flex; align-items:center; flex-wrap:wrap; gap:7px; min-width:0; }
 .mc-feed-tabs > button, .mc-feed-tabs > a { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:10px 12px; border:0; border-radius:8px; background:transparent; color:var(--text-muted); font-size:13px; text-decoration:none; white-space:nowrap; }
-.mc-feed-tabs > button[aria-pressed="true"], .mc-feed-tabs > :hover { background:var(--surface-raised); color:var(--text); }
+.mc-feed-tabs > button[aria-pressed="true"], .mc-feed-tabs > a[aria-current="page"], .mc-feed-tabs > :hover { background:var(--surface-raised); color:var(--text); }
 .mc-feed-search { display:flex; gap:8px; width:310px; max-width:100%; flex-shrink:1; }
 .mc-feed-search input { min-width:70px; width:100%; min-height:44px; font-size:13px; }
 .mc-feed-search .button { min-width:44px; min-height:44px; padding:0 12px; }
@@ -143,3 +143,8 @@
 .mc-post-review-actions .card-actions { margin:0; }
 .mc-post-club-note { margin:0; color:var(--text-muted); line-height:1.6; }
 .mc-feed#club-posts { scroll-margin-top:calc(var(--mc-header-height,72px) + 16px); }
+.mc-post-guest-dialog { position:fixed; }
+.mc-post-guest-dialog h2 { padding-right:40px; }
+.mc-post-guest-close { position:absolute; top:12px; right:12px; min-width:44px; min-height:44px; padding:8px; font-size:24px; }
+.mc-post-guest-dialog .mc-confirm-actions .button { min-height:44px; flex:1; text-align:center; }
+.mc-post-edit-deadline { margin:8px 0; color:var(--text-muted); font-size:12px; line-height:1.5; }
