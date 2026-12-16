@@ -100,6 +100,13 @@
   color: var(--road-ink);
 }
 
+.maintenance-mileage-hint {
+  color: var(--road-muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
 .maintenance-form :is(input, textarea) {
   min-height: 44px;
   color: var(--road-ink);

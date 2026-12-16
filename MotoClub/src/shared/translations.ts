@@ -1,5 +1,7 @@
 // Russian source strings are stable dictionary keys. Add a dictionary and locale config to support another language.
 export const en: Record<string, string> = {
+  'Пробег в гараже: {mileage} км.': 'Garage mileage: {mileage} km.',
+  'Пробег в гараже увеличится до указанного значения, если оно больше текущего. Меньшее значение или пустое поле его не изменят.': 'Garage mileage increases to this value if it is higher than the current mileage. A lower value or an empty field leaves it unchanged.',
   'Редактирование доступно в течение 24 часов после создания публикации. Вы можете удалить её.': 'Posts can be edited within 24 hours of creation. You can still delete this post.',
   'Сначала передайте владение клубами и группами другому пользователю':'Transfer ownership of clubs and groups to another user first','Служебная учётная запись':'Service account',
 

@@ -20,7 +20,7 @@ type MaintenanceRecord = {
 }
 
 type MaintenanceJournal = {
-  motorcycle: Pick<Motorcycle, 'id' | 'make' | 'model'>
+  motorcycle: Pick<Motorcycle, 'id' | 'make' | 'model' | 'mileage'>
   records: MaintenanceRecord[]
 }
 
@@ -88,6 +88,7 @@ function MaintenanceJournalPage({ motorcycleId, userId, recordId, isNew }: {
         </div>
         <section className="panel maintenance-records" aria-labelledby="maintenance-motorcycle">
           <h2 id="maintenance-motorcycle">{journal.data.motorcycle.make} {journal.data.motorcycle.model}</h2>
+          <p>{journal.data.motorcycle.mileage != null ? t('Пробег в гараже: {mileage} км.', { mileage: journal.data.motorcycle.mileage.toLocaleString(getIntlLocale()) }) : t('Пробег не указан')}</p>
           {journal.data.records.length ? <ul className="maintenance-list">
             {journal.data.records.map((item) => <li key={item.id} className="maintenance-record">
               <span className="maintenance-badge" aria-hidden="true">{t("ТО")}</span>
@@ -171,7 +172,7 @@ function MaintenanceForm({ record, endpoint, journalUrl, reload }: {
   return <form className="panel form-grid maintenance-form" onSubmit={save} aria-busy={Boolean(pending)}>
     <label>{t("Работа")}<input name="title" required maxLength={120} defaultValue={record?.title} disabled={Boolean(pending)}/></label>
     <label>{t("Дата")}<input name="date" type="date" required min="0001-01-01" max="9999-12-31" defaultValue={record?.date} disabled={Boolean(pending)}/></label>
-    <label>{t("Пробег, км")}<input name="mileage" type="number" min="0" max="2147483647" step="1" defaultValue={record?.mileage ?? ''} disabled={Boolean(pending)}/></label>
+    <label>{t("Пробег, км")}<input name="mileage" type="number" min="0" max="2147483647" step="1" aria-label={t('Пробег, км')} aria-describedby="maintenance-mileage-hint" defaultValue={record?.mileage ?? ''} disabled={Boolean(pending)}/><small id="maintenance-mileage-hint" className="maintenance-mileage-hint">{t('Пробег в гараже увеличится до указанного значения, если оно больше текущего. Меньшее значение или пустое поле его не изменят.')}</small></label>
     <label>{t("Стоимость, BYN (необязательно)")}<input name="cost" type="number" min="0" max="9999999999.99" step="0.01" defaultValue={record?.cost ?? ''} disabled={Boolean(pending)}/></label>
     <label className="maintenance-full">{t("Заметки")}<AutoTextarea name="notes" rows={3} maxLength={2000} defaultValue={record?.notes ?? ''} disabled={Boolean(pending)}/></label>
     {error && <div className="maintenance-full"><ErrorState message={error}/></div>}
