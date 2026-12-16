@@ -97,6 +97,7 @@
 
 .maintenance-form label {
   min-width: 0;
+  align-content: start;
   color: var(--road-ink);
 }
 
