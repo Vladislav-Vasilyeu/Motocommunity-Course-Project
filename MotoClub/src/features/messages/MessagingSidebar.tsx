@@ -49,8 +49,8 @@ export default function MessagingSidebar({ userId }: { userId: string }) {
   const existingIds = new Set(dialogs.data?.dialogs.map(dialog => dialog.user.id))
   const results = search === query.trim() ? people.data?.users.filter(person => person.id !== userId && !existingIds.has(person.id)) ?? [] : []
   const rows = [
-    ...(dialogs.data?.dialogs ?? []).map(dialog => ({ id: dialog.user.id, to: `/messages/${dialog.user.id}`, name: dialog.user.displayName, preview: (dialog.lastMessage.senderId === userId ? t('Вы: ') : '') + dialog.lastMessage.content, date: dialog.lastMessage.createdAt, avatar: undefined, group: false })),
-    ...(groups.data?.groups ?? []).map(group => ({ id: group.id, to: `/groups/${group.id}`, name: group.name, preview: group.messages?.[0]?.content ?? `${c('Участников')}: ${group.members.length}`, date: group.messages?.[0]?.createdAt ?? '', avatar: undefined, group: true })),
+    ...(dialogs.data?.dialogs ?? []).map(dialog => ({ id: dialog.user.id, to: `/messages/${dialog.user.id}`, name: dialog.user.displayName, preview: (dialog.lastMessage.senderId === userId ? t('Вы: ') : '') + dialog.lastMessage.content, date: dialog.lastMessage.createdAt, avatar: dialog.user.profile?.avatarUrl, group: false })),
+    ...(groups.data?.groups ?? []).map(group => ({ id: group.id, to: `/groups/${group.id}`, name: group.name, preview: group.messages?.[0]?.content ?? `${c('Участников')}: ${group.members.length}`, date: group.messages?.[0]?.createdAt ?? '', avatar: group.avatarUrl, group: true })),
   ].filter(row => !needle || `${row.name} ${row.preview}`.toLocaleLowerCase(getIntlLocale()).includes(needle))
     .sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name, getIntlLocale()))
   return <aside className="panel mc-messaging-sidebar" aria-label={t('Сообщения')}>

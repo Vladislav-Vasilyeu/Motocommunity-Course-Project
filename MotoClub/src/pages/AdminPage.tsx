@@ -17,6 +17,7 @@ type AdminUser = {
   role: string;
   isBlocked: boolean;
   blockReason: string;
+  communityMemberships: { communityId: string; role: string; community: { name: string } }[];
 };
 type ContentItem = {
   id: string;
@@ -121,7 +122,7 @@ function AdminPanel({ actorId }: { actorId: string }) {
           ["ACTIVE", c("Активные", "Active")],
           ["BLOCKED", c("Заблокированные", "Blocked")],
           ["USER", c("Пользователи", "Users")],
-          ["MODERATOR", c("Модераторы", "Moderators")],
+          ["MODERATOR", c("Модераторы клубов", "Club moderators")],
           ["ADMIN", c("Администраторы", "Administrators")],
         ]
       : section === "posts"
@@ -238,7 +239,7 @@ function AdminPanel({ actorId }: { actorId: string }) {
               <ul className="admin-records">
                 {result?.users?.map((user) => (
                   <AdminUserRow
-                    key={`${user.id}:${user.role}:${user.isBlocked}:${user.blockReason}`}
+                    key={`${user.id}:${user.role}:${user.isBlocked}:${user.blockReason}:${JSON.stringify(user.communityMemberships)}`}
                     user={user}
                     disabled={busy || user.id === actorId}
                     update={(id, body) =>
@@ -330,7 +331,7 @@ function AdminUserRow({
         {user.blockReason && <small>{user.blockReason}</small>}
       </div>
       <label className="admin-role">
-        <span>{c("Роль", "Role")}</span>
+        <span>{c("Роль в приложении", "Application role")}</span>
         <select
           value={user.role}
           disabled={disabled}
@@ -345,9 +346,7 @@ function AdminUserRow({
           }}
         >
           <option value="USER">{c("Пользователь", "User")}</option>
-          <option value="MODERATOR">
-            {c("Модератор клуба", "Club moderator")}
-          </option>
+          {user.role === 'MODERATOR' && <option value="MODERATOR" disabled>{c("Пользователь (прежняя роль)", "User (legacy role)")}</option>}
           <option value="ADMIN">{c("Администратор", "Administrator")}</option>
         </select>
       </label>
@@ -375,6 +374,7 @@ function AdminUserRow({
           ? c("Разблокировать", "Unblock")
           : c("Заблокировать", "Block")}
       </button>
+      {user.role !== 'ADMIN' && <ClubModeratorControl user={user} disabled={disabled || user.isBlocked} update={update} />}
       <AdminTargetPreview type="users" id={user.id} initialOpen={previewOpen} />
       {editing && (
         <form
@@ -412,4 +412,24 @@ function AdminUserRow({
       )}
     </li>
   );
+}
+
+function ClubModeratorControl({ user, disabled, update }: { user: AdminUser; disabled: boolean; update: (id: string, body: unknown) => Promise<void> }) {
+  const memberships = user.communityMemberships.filter(member => member.role !== 'OWNER');
+  const [clubId, setClubId] = useState('');
+  const selected = memberships.find(member => member.communityId === clubId);
+  return <details className="admin-club-roles">
+    <summary>{c('Модераторы клубов', 'Club moderators')}</summary>
+    {!memberships.length ? <p className="muted">{c('Нет клубов, в которых пользователь является участником. Сначала он должен вступить в клуб. Владелец уже управляет своим клубом.', 'This user has no club memberships. They must join a club first. Owners already manage their own clubs.')}</p> : <div className="admin-club-role-form">
+      <label>{c('Клуб', 'Club')}<select value={clubId} disabled={disabled} onChange={event => setClubId(event.target.value)}>
+        <option value="">{c('Выберите клуб', 'Select a club')}</option>
+        {memberships.map(member => <option key={member.communityId} value={member.communityId}>{member.community.name}{member.role === 'MODERATOR' ? c(' — модератор', ' — moderator') : ''}</option>)}
+      </select></label>
+      <button type="button" className="button button-secondary" disabled={disabled || !selected} onClick={async () => {
+        if (!selected) return;
+        const clubRole = selected.role === 'MODERATOR' ? 'MEMBER' : 'MODERATOR';
+        if (await confirmAction(clubRole === 'MODERATOR' ? c('Назначить модератором выбранного клуба?', 'Assign moderator of the selected club?') : c('Снять права модератора выбранного клуба?', 'Remove moderator rights in this club?'))) await update(user.id, { clubId, clubRole });
+      }}>{selected?.role === 'MODERATOR' ? c('Снять права модератора', 'Remove moderator rights') : c('Назначить модератором', 'Assign moderator')}</button>
+    </div>}
+  </details>;
 }

@@ -92,6 +92,8 @@ export async function cleanupDueAccounts() {
       await tx.$executeRaw`UPDATE "CommunityEvent" e SET "organizerId" = c."ownerId" FROM "Community" c WHERE e."communityId" = c.id AND e."organizerId" = ${id}`;
       await tx.$executeRaw`UPDATE "MediaAsset" m SET "ownerId" = (SELECT c."ownerId" FROM "Community" c WHERE c."avatarUrl" = '/api/media/' || m.id ORDER BY c.id LIMIT 1)
         WHERE m."ownerId" = ${id} AND EXISTS (SELECT 1 FROM "Community" c WHERE c."avatarUrl" = '/api/media/' || m.id)`;
+      await tx.$queryRaw`SELECT g.id FROM "GroupConversation" g WHERE EXISTS (SELECT 1 FROM "MediaAsset" m WHERE m."ownerId" = ${id} AND g."avatarUrl" = '/api/media/' || m.id) ORDER BY g.id FOR UPDATE`;
+      await tx.$executeRaw`UPDATE "MediaAsset" m SET "ownerId" = (SELECT g."ownerId" FROM "GroupConversation" g WHERE g."avatarUrl" = '/api/media/' || m.id ORDER BY g.id LIMIT 1) WHERE m."ownerId" = ${id} AND EXISTS (SELECT 1 FROM "GroupConversation" g WHERE g."avatarUrl" = '/api/media/' || m.id)`;
       const files = await tx.mediaAsset.findMany({ where: { ownerId: id }, select: { storageName: true } });
       if (files.length) await tx.accountDeletionFile.createMany({ data: files, skipDuplicates: true });
       await tx.user.delete({ where: { id } });

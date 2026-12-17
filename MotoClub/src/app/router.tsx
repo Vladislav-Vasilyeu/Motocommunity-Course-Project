@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { createBrowserRouter, Link, Navigate, useLocation } from 'react-router'
 import AppLayout from './AppLayout'
 import { useLocale } from '../shared/i18n'
+const SupportPage = lazy(() => import('../pages/SupportPage'))
 const BlockedAccountPage = lazy(() => import('../pages/BlockedAccountPage'))
 const AdminSupportPage = lazy(() => import('../pages/AdminSupportPage'))
 const AdminPage = lazy(() => import('../pages/AdminPage'))
@@ -76,6 +77,7 @@ export const router = createBrowserRouter([
     { path: '/settings/security', element: wrap(SecuritySettingsPage) },
     { path: '/forgot-password', element: wrap(ForgotPasswordPage) },
     { path: '/reset-password', element: wrap(ResetPasswordPage) },
+    { path: '/support', element: wrap(SupportPage) },
     { path: '/blocked', element: wrap(BlockedAccountPage) },
     { path: '/admin/support', element: wrap(AdminSupportPage) },
     { path: '/admin', element: wrap(AdminPage) },

@@ -15,7 +15,7 @@ export default function SettingsPage() {
   return <div className="settings-page mc-account-page mc-settings-page">
     <PageTitle eyebrow={t('Аккаунт')} title={t('Настройки')} description=""/>
     <GoogleConnection />
-    <section className="panel settings-panel"><Link className="button button-secondary" to="/settings/profile">{t('Редактировать профиль')}</Link>{' '}<Link className="button button-secondary" to="/settings/security">{t('Настройки аккаунта')}</Link></section>
+    <section className="panel settings-panel"><Link className="button button-secondary" to="/settings/profile">{t('Редактировать профиль')}</Link>{' '}<Link className="button button-secondary" to="/settings/security">{t('Настройки аккаунта')}</Link>{' '}<Link className="button button-secondary" to="/support">{t('Обращения в поддержку')}</Link></section>
   </div>
 }
 

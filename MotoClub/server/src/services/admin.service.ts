@@ -3,14 +3,14 @@ import { prisma } from '../db/client.js';
 import { CommunityError } from './communities-complete.service.js';
 import type { Prisma, UserRole } from '../generated/prisma/client.js';
 export async function requireAdmin(db:Prisma.TransactionClient,userId:string){const actor=await db.user.findUnique({where:{id:userId},select:{role:true,isBlocked:true}});if(actor?.role!=='ADMIN'||actor.isBlocked)throw new CommunityError(403,'FORBIDDEN','Требуются права администратора');}
-export const adminUserSelect={id:true,email:true,displayName:true,role:true,isBlocked:true,blockReason:true,createdAt:true} as const;
+export const adminUserSelect={id:true,email:true,displayName:true,role:true,isBlocked:true,blockReason:true,createdAt:true,communityMemberships:{where:{status:"ACTIVE" as const},select:{communityId:true,role:true,community:{select:{name:true}}}}} as const;
 export type AdminListOptions = { page: number; pageSize: number; search: string; filter: string };
 const pagination = (options: AdminListOptions, total: number) => ({ page: options.page, pageSize: options.pageSize, total, totalPages: Math.max(1, Math.ceil(total / options.pageSize)) });
 export async function listAdminUsers(options: AdminListOptions) {
   const { search, filter, page, pageSize } = options;
   const where: Prisma.UserWhereInput = {
     ...(search ? { OR: [{ id: search }, { displayName: { contains: search, mode: 'insensitive' } }, { email: { contains: search, mode: 'insensitive' } }] } : {}),
-    ...(filter === 'BLOCKED' ? { isBlocked: true } : filter === 'ACTIVE' ? { isBlocked: false } : ['USER', 'MODERATOR', 'ADMIN'].includes(filter) ? { role: filter as UserRole } : {}),
+    ...(filter === 'BLOCKED' ? { isBlocked: true } : filter === 'ACTIVE' ? { isBlocked: false } : filter === 'MODERATOR' ? { communityMemberships: { some: { status: 'ACTIVE', role: 'MODERATOR' } } } : ['USER', 'ADMIN'].includes(filter) ? { role: filter as UserRole } : {}),
   };
   const [users, total] = await prisma.$transaction([
     prisma.user.findMany({ where, select: adminUserSelect, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: (page - 1) * pageSize, take: pageSize }),
@@ -48,8 +48,19 @@ export async function updateAdminUser(actorId: string, id: string, body: Record<
     if (!target) throw new CommunityError(404, 'USER_NOT_FOUND', 'Пользователь не найден');
     const data: { role?: UserRole; isBlocked?: boolean; blockReason?: string; sessionVersion?: { increment: number } } = {};
     if (body.role !== undefined) {
-      if (!['USER', 'MODERATOR', 'ADMIN'].includes(String(body.role))) throw new CommunityError(400, 'INVALID_ROLE', 'Неизвестная роль');
+      if (!['USER', 'ADMIN'].includes(String(body.role))) throw new CommunityError(400, 'INVALID_ROLE', 'Неизвестная роль');
       data.role = body.role as UserRole;
+    }
+    if (body.clubId !== undefined || body.clubRole !== undefined) {
+      if (typeof body.clubId !== 'string' || !body.clubId || !['MEMBER', 'MODERATOR'].includes(String(body.clubRole))) throw new CommunityError(400, 'INVALID_INPUT', 'Выберите клуб и роль участника');
+      if (target.isBlocked || target.role === 'ADMIN' || data.role === 'ADMIN') throw new CommunityError(409, 'INVALID_INPUT', 'Назначение доступно только активному пользовательскому аккаунту');
+      // Serialize with the same club lock used by membership management.
+      await db.$queryRaw`SELECT id FROM "Community" WHERE id = ${body.clubId} FOR UPDATE`;
+      const club = await db.community.findUnique({ where: { id: body.clubId }, select: { ownerId: true } });
+      const member = await db.communityMember.findUnique({ where: { communityId_userId: { communityId: body.clubId, userId: id } } });
+      if (!club || !member || member.status !== 'ACTIVE') throw new CommunityError(409, 'CLUB_MEMBERSHIP_REQUIRED', 'Пользователь должен сначала вступить в выбранный клуб');
+      if (club.ownerId === id || member.role === 'OWNER') throw new CommunityError(409, 'INVALID_INPUT', 'Владелец уже управляет клубом; его роль здесь не меняется');
+      await db.communityMember.update({ where: { communityId_userId: { communityId: body.clubId, userId: id } }, data: { role: body.clubRole as 'MEMBER' | 'MODERATOR' } });
     }
     if (body.isBlocked !== undefined) {
       if (typeof body.isBlocked !== 'boolean') throw new CommunityError(400, 'INVALID_INPUT', 'Некорректное значение блокировки');

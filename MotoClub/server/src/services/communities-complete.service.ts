@@ -92,7 +92,7 @@ export async function saveClub(userId:string, body:Record<string,unknown>, id?:s
     const media=await db.mediaAsset.findUnique({where:{id:mediaId}});
     const url=`/api/media/${mediaId}`;
     const existing=await db.community.findFirst({where:{avatarUrl:url},select:{id:true}});
-    if(!media||media.ownerId!==userId||!media.mimeType.startsWith('image/')||media.postId||media.motorcycleId||media.listingId||await db.userProfile.findFirst({where:{OR:[{avatarUrl:url},{coverUrl:url}]},select:{userId:true}})||existing&&existing.id!==id)throw new CommunityError(400,'INVALID_MEDIA','Выберите собственное фото, не прикреплённое к другому объекту');
+    if(!media||media.ownerId!==userId||!media.mimeType.startsWith('image/')||media.postId||media.motorcycleId||media.listingId||await db.userProfile.findFirst({where:{OR:[{avatarUrl:url},{coverUrl:url}]},select:{userId:true}})||await db.groupConversation.findFirst({where:{avatarUrl:url},select:{id:true}})||existing&&existing.id!==id)throw new CommunityError(400,'INVALID_MEDIA','Выберите собственное фото, не прикреплённое к другому объекту');
     avatarUrl=url;
    }
   }

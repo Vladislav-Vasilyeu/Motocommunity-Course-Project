@@ -55,7 +55,7 @@ export default function AppLayout() {
   const normalizedPath = pathname.replace(/\/+$/, '') || '/'
   const chat = /^\/messages(?:\/|$)/.test(normalizedPath) || /^\/groups\/[^/]+$/.test(normalizedPath) && normalizedPath !== '/groups/new'
   if (authLoading) return <div className="loading-block" role="status">{t('Проверяю вход…')}</div>
-  if (blocked && !['/blocked','/login','/register'].includes(normalizedPath)) return <Navigate to="/blocked" replace/>
+  if (blocked && !['/blocked','/support','/login','/register'].includes(normalizedPath)) return <Navigate to="/blocked" replace/>
   if (isAdmin && !['/admin','/moderation','/admin/support','/settings/security','/reset-password'].includes(normalizedPath)) return <Navigate to="/admin" replace/>
   return <div className={`road-app mc-reference-app mc-social-app${chat ? ' mc-chat-layout' : ''}${isAdmin ? ' mc-admin-layout' : ''}${normalizedPath === '/blocked' ? ' mc-blocked-layout' : ''}`}>
     <a className="road-skip" href="#main-content">{t('Перейти к содержанию')}</a>
@@ -69,6 +69,7 @@ export default function AppLayout() {
           <nav className="road-user-menu" aria-label={t('Меню профиля')}>
             {user && <Link to={isAdmin ? '/admin' : '/profile'}><Avatar name={user.displayName} url={isAdmin ? undefined : user.profile?.avatarUrl}/><strong>{user.displayName}</strong></Link>}
             <Link to={isAdmin ? '/settings/security' : '/settings'}><Icon name="settings"/>{t('Настройки')}</Link>
+            {!isAdmin && <Link to="/support"><Icon name="support"/>{t('Поддержка')}</Link>}
             <div className="mc-mobile-sections">{normalizedPath !== '/blocked' && secondaryNavigation()}</div>
             <label className="mc-menu-preference"><Icon name="globe"/><span>{t('Язык интерфейса')}</span><select aria-label={t('Язык интерфейса')} value={locale} onChange={e => setLocale(e.target.value === 'en' ? 'en' : 'ru')}><option value="ru">Русский</option><option value="en">English</option></select></label>
             <label className="mc-menu-preference"><Icon name={resolvedTheme === 'dark' ? 'moon' : 'sun'}/><span>{t('Оформление')}</span><select aria-label={t('Оформление')} value={theme} onChange={e => setTheme(e.target.value as Theme)}><option value="system">{t('Системная')}</option><option value="light">{t('Светлая')}</option><option value="dark">{t('Тёмная')}</option></select></label>

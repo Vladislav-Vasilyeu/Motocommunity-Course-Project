@@ -1,3 +1,4 @@
+import Avatar from '../shared/Avatar'
 import { confirmAction } from '../shared/confirm'
 import AutoTextarea from '../shared/AutoTextarea'
 import './reference-account.css'
@@ -144,7 +145,7 @@ export default function GroupChatPage() {
   if (!user) return <EmptyState title={c('Групповой чат')} description={t('Войдите, чтобы прочитать сообщения.')} action={<Link className="button button-primary" to="/login">{t('Войти')}</Link>}/>
   if (current?.unavailable) return <EmptyState title={c('Группа недоступна')} description={c('Вы больше не участник этой группы.')} action={<Link to="/messages" className="button button-primary">{t('К сообщениям')}</Link>}/>
   return <div className="messages-feature mc-account-page mc-group-chat-page">
-    <header className="mc-chat-header"><Link className="button button-quiet" to="/messages">← <span className="sr-only">{t('К сообщениям')}</span></Link><h1>{data?.group.name ?? c('Группа')}</h1>{data && <Link className="button button-quiet" to={`/groups/${groupId}/settings`}>{c('Участники')} · {data.group.members.length}</Link>}{data&&<button type="button" className="button button-quiet" disabled={pending||ownerTransferRequired} aria-describedby={ownerTransferRequired?'group-leave-hint':undefined} onClick={()=>void leave()}>{c(leaving===key?'Выходим…':'Выйти из группы')}</button>}</header>
+    <header className="mc-chat-header"><Link className="button button-quiet" to="/messages">← <span className="sr-only">{t('К сообщениям')}</span></Link><div className="mc-chat-identity"><Avatar name={data?.group.name ?? c('Группа')} url={data?.group.avatarUrl}/><h1 title={data?.group.name}>{data?.group.name ?? c('Группа')}</h1></div><div className="mc-chat-header-actions">{data && <Link className="button button-quiet" to={`/groups/${groupId}/settings`}>{c('Участники')} · {data.group.members.length}</Link>}{data&&<button type="button" className="button button-quiet" disabled={pending||ownerTransferRequired} aria-describedby={ownerTransferRequired?'group-leave-hint':undefined} onClick={()=>void leave()}>{c(leaving===key?'Выходим…':'Выйти из группы')}</button>}</div></header>
     {ownerTransferRequired&&<p id="group-leave-hint" className="mc-chat-leave-hint">{c('Сначала передайте права владельца другому участнику.')} <Link to={`/groups/${groupId}/settings`}>{c('Управление участниками')}</Link></p>}
     {data?.group.communityId&&<p className="mc-chat-leave-hint">{c('Вы останетесь участником клуба и сможете вернуться в чат со страницы клуба.')} <Link to={`/communities/${data.group.communityId}`}>{c('Открыть клуб')}</Link></p>}
     {current?.error ? <ErrorState message={current.error} onRetry={reload}/> : !data ? <LoadingState/> : <div className="group-chat-grid">

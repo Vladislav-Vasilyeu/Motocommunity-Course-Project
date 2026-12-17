@@ -24,7 +24,8 @@ export async function lockMedia(tx: Prisma.TransactionClient, ids: string[]) {
 export async function isReservedMedia(tx: Prisma.TransactionClient, mediaId: string): Promise<boolean> {
   const url = `/api/media/${mediaId}`;
   return Boolean(await tx.userProfile.findFirst({ where: { OR: [{ avatarUrl: url }, { coverUrl: url }] }, select: { userId: true } })
-    || await tx.community.findFirst({ where: { avatarUrl: url }, select: { id: true } }));
+    || await tx.community.findFirst({ where: { avatarUrl: url }, select: { id: true } })
+    || await tx.groupConversation.findFirst({where:{avatarUrl:url},select:{id:true}}));
 }
 export const isProfileAvatar = (mediaId: string) => isReservedMedia(prisma, mediaId);
 export async function activeUser(id: string) {
@@ -64,6 +65,7 @@ export async function readableMedia(id: string, viewerId?: string) {
     if (owner?.profile && [owner.profile.avatarUrl, owner.profile.coverUrl].includes(`/api/media/${media.id}`)) visible = await canViewResource(media.ownerId, viewerId, owner.profileVisibility);
   }
   if (!visible && media.mimeType.startsWith('image/') && await prisma.community.findFirst({where:{avatarUrl:`/api/media/${media.id}`},select:{id:true}})) visible = true;
+  if(!visible && viewerId && media.mimeType.startsWith('image/')) visible=Boolean(await prisma.groupConversation.findFirst({where:{avatarUrl:`/api/media/${media.id}`,members:{some:{userId:viewerId}},OR:[{communityId:null},{community:{OR:[{ownerId:viewerId},{members:{some:{userId:viewerId,status:'ACTIVE'}}}]}}]},select:{id:true}}));
   if (!visible && media.post) visible = Boolean(await prisma.post.findFirst({ where: { AND: [{ id: media.post.id }, await visiblePostsWhere(viewerId)] }, select: { id: true } }));
   if (!visible && media.motorcycle) visible = await canViewResource(media.motorcycle.ownerId, viewerId, media.motorcycle.owner.garageVisibility);
   if (!visible && media.listing) visible = media.listing.status === 'ACTIVE';
@@ -95,9 +97,11 @@ export async function deleteMedia(ownerId: string, id: string) {
     await lockMedia(tx, [id]);
     const media = await tx.mediaAsset.findFirst({ where: { id, ownerId } });
     if (!media) throw new ContentError(404, 'NOT_FOUND', 'Файл не найден');
+    if(await tx.groupConversation.findFirst({where:{avatarUrl:`/api/media/${id}`,ownerId:{not:ownerId}},select:{id:true}}))throw new ContentError(403,'FORBIDDEN','Фото используется группой другого владельца');
     await tx.userProfile.updateMany({ where: { userId: ownerId, avatarUrl: `/api/media/${id}` }, data: { avatarUrl: null } });
     await tx.userProfile.updateMany({ where: { userId: ownerId, coverUrl: `/api/media/${id}` }, data: { coverUrl: null } });
     await tx.community.updateMany({ where: { avatarUrl: `/api/media/${id}` }, data: { avatarUrl: null } });
+    await tx.groupConversation.updateMany({where:{avatarUrl:`/api/media/${id}`},data:{avatarUrl:null}});
     await tx.mediaAsset.deleteMany({ where: { id, ownerId } });
     return media;
   });

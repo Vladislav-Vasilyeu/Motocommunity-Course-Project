@@ -1,3 +1,4 @@
+import Avatar from '../shared/Avatar'
 import AutoTextarea from '../shared/AutoTextarea'
 import './reference-account.css'
 import { t, useLocale, getIntlLocale } from '../shared/i18n'
@@ -13,7 +14,7 @@ import { chatPrivacyText as privacyText } from '../features/messages/privacy-cop
 import { useRealtimeEvent } from '../features/realtime/useRealtimeEvent'
 import { canKeepHistory, type HistoryAnchor } from '../features/realtime/history'
 
-type HistoryState = { key: string; revision: number; userName: string; canSend: boolean; messages: DirectMessage[]; nextCursor: string | null; loading: boolean; error: string }
+type HistoryState = { key: string; revision: number; userName: string; avatarUrl?: string | null; canSend: boolean; messages: DirectMessage[]; nextCursor: string | null; loading: boolean; error: string }
 const emptyHistory = (key: string, revision = -1): HistoryState => ({ key, revision, userName: '', canSend: true, messages: [], nextCursor: null, loading: true, error: '' })
 function uniqueMessages(items: DirectMessage[]) { return [...new Map(items.map((item) => [item.id, item])).values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)) }
 
@@ -51,7 +52,7 @@ export default function DialogPage() {
         historyAnchor.current = { key, latestId: data.messages.at(-1)?.id }
         setHistory(previous => {
           const keep = previous.key === key && continuous
-          return { key, revision, userName: data.user.displayName, canSend: data.canSend !== false,
+          return { key, revision, userName: data.user.displayName, avatarUrl: data.user.profile?.avatarUrl, canSend: data.canSend !== false,
             messages: keep ? uniqueMessages([...previous.messages, ...data.messages]) : data.messages,
             nextCursor: keep ? previous.nextCursor : data.nextCursor, loading: false, error: '' }
         })
@@ -122,7 +123,7 @@ export default function DialogPage() {
   if (authLoading) return <LoadingState/>
   if (!user) return <EmptyState title={t("Личный диалог")} description={t("Войдите, чтобы прочитать сообщения.")} action={<Link to="/login" className="button button-primary">{t("Войти")}</Link>}/>
   if (!valid) return <EmptyState title={t("Выберите собеседника")} description={t("Откройте диалог с другим участником сообщества.")} action={<Link to="/messages" className="button button-primary">{t("К сообщениям")}</Link>}/>
-  return <div className="messages-feature mc-account-page mc-dialog-page"><header className="mc-chat-header"><Link className="button button-quiet" to="/messages">← <span className="sr-only">{t('К сообщениям')}</span></Link><h1>{current.userName || t('Сообщения')}</h1><Link className="button button-quiet" to={`/users/${userId}`}>{t('Профиль')}</Link></header>
+  return <div className="messages-feature mc-account-page mc-dialog-page"><header className="mc-chat-header"><Link className="button button-quiet" to="/messages">← <span className="sr-only">{t('К сообщениям')}</span></Link><div className="mc-chat-identity"><Avatar name={current.userName || t('Сообщения')} url={current.avatarUrl}/><h1 title={current.userName}>{current.userName || t('Сообщения')}</h1></div><div className="mc-chat-header-actions"><Link className="button button-quiet" to={`/users/${userId}`}>{t('Профиль')}</Link></div></header>
     <div className="mc-messenger mc-messenger-active">
     {current.loading ? <LoadingState/> : current.error ? <ErrorState message={current.error} onRetry={() => setRevision((value) => value + 1)}/> : <section className="panel conversation-panel">
       {current.nextCursor && <button className="button button-secondary older-messages" disabled={loadingOlder} onClick={() => void loadOlder()}>{loadingOlder ? t("Загружаем…") : t("Загрузить более ранние сообщения")}</button>}
