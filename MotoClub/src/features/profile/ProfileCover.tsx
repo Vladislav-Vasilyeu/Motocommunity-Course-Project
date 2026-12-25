@@ -5,6 +5,7 @@ import { useLocale } from '../../shared/i18n'
 import type { User } from '../../shared/types'
 import { profileCopy as p } from './copy'
 import ProfileCoverImage from './ProfileCoverImage'
+import { uploadMedia } from '../media/uploadMedia'
 import './profile-cover.css'
 
 export default function ProfileCover() {
@@ -32,8 +33,7 @@ export default function ProfileCover() {
       let mediaId: string | null = null
       if (!remove && file) {
         if (uploaded.current?.file !== file) {
-          const form = new FormData(); form.append('files', file)
-          const result = await api<{ media: { id: string }[] }>('/api/media', { method: 'POST', body: form })
+          const result = await uploadMedia([file])
           uploaded.current = { file, id: result.media[0].id }
         }
         mediaId = uploaded.current!.id

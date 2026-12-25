@@ -1,5 +1,6 @@
 import { prisma } from "../db/client.js";
 import type { Prisma } from "../generated/prisma/client.js";
+import { lockMedia, isReservedMedia } from "./media.service.js";
 import { canContact } from "./privacy.service.js";
 import { notifyUser } from "./realtime.js";
 import { notificationPreview, publishNotifications } from "./notifications.service.js";
@@ -9,7 +10,7 @@ export class GroupError extends Error {
 }
 const userFields = { id: true, displayName: true };
 const messageFields = { id: true, groupId: true, senderId: true, content: true, createdAt: true, sender: { select: { ...userFields, role: true } } };
-const groupFields = { id: true, name: true, ownerId: true, communityId: true, createdAt: true, updatedAt: true,
+const groupFields = { avatarUrl:true, community:{select:{avatarUrl:true}}, id: true, name: true, ownerId: true, communityId: true, createdAt: true, updatedAt: true,
   _count: { select: { members: true } },
   members: { where: { user: { isBlocked:false, role: { not: "ADMIN" as const } } }, select: { userId: true, role: true, user: { select: userFields } } } };
 function publicMessage<T extends { senderId: string; sender: { id: string; displayName: string; role: string } }>(message: T) {
@@ -50,7 +51,7 @@ export async function listGroups(userId: string) {
   const groups = await prisma.groupConversation.findMany({ where: { members: { some: { userId } }, OR:[{communityId:null},{community:{OR:[{ownerId:userId},{members:{some:{userId,status:'ACTIVE'}}}]}}] }, select: {
     ...groupFields, messages: { select: messageFields, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1 },
   }, orderBy: [{ updatedAt: "desc" }, { id: "desc" }] });
-  return groups.map(group => ({ ...group, messages: group.messages.map(publicMessage) }));
+  return groups.map(group => ({ ...group, avatarUrl:group.communityId ? group.community?.avatarUrl ?? null : group.avatarUrl, messages: group.messages.map(publicMessage) }));
 }
 export async function createGroup(ownerId: string, name: string, userIds: string[]) {
   if (!await canContact(ownerId, ownerId, "groupPolicy")) throw denied();
@@ -76,7 +77,7 @@ export async function groupHistory(userId: string, groupId: string, cursor?: str
       { createdAt: { lt: anchor.createdAt } }, { createdAt: anchor.createdAt, id: { lt: anchor.id } },
     ] } : {}) }, select: messageFields, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 51 });
     const page = messages.slice(0, 50);
-    return { group, messages: page.reverse().map(publicMessage), nextCursor: messages.length > 50 ? messages[49].id : null };
+    return { group:{...group,avatarUrl:group.communityId ? group.community?.avatarUrl ?? null : group.avatarUrl}, messages: page.reverse().map(publicMessage), nextCursor: messages.length > 50 ? messages[49].id : null };
   });
 }
 export async function sendGroupMessage(userId: string, groupId: string, content: string) {
@@ -99,7 +100,10 @@ export async function sendGroupMessage(userId: string, groupId: string, content:
 }
 export async function changeGroup(userId: string, groupId: string, action: "rename" | "add" | "remove" | "leave" | "transfer", value = "") {
   if (action === "add") await inviteAllowed(userId, value);
+  const transferAvatar=action==='transfer' ? (await prisma.groupConversation.findUnique({where:{id:groupId},select:{avatarUrl:true}}))?.avatarUrl ?? null : null;
+  const transferMediaId=transferAvatar?.match(/^\/api\/media\/([0-9a-f-]{36})$/i)?.[1];
   const result = await prisma.$transaction(async tx => {
+    if(transferMediaId)await lockMedia(tx,[transferMediaId]);
     await lock(tx, groupId);
     const group = await member(tx, groupId, userId, action !== "leave");
     if(group.communityId&&action!=='leave')throw new GroupError('CLUB_CHAT_MANAGED',409,'Участники и название чата управляются через клуб');
@@ -109,12 +113,14 @@ export async function changeGroup(userId: string, groupId: string, action: "rena
       await tx.groupMember.upsert({ where: { groupId_userId: { groupId, userId: value } }, create: { groupId, userId: value }, update: {} });
     }
     if (action === "transfer") {
+      if(group.avatarUrl!==transferAvatar)throw new GroupError('GROUP_CHANGED',409,'Фото группы изменилось. Повторите передачу прав');
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${value} FOR UPDATE`;
       if (!await tx.user.findFirst({ where: { id: value, role: { not: "ADMIN" }, isBlocked: false }, select: { id: true } })) throw denied();
       if (value === userId || !group.members.some(item => item.userId === value)) throw new GroupError("INVALID_MEMBER", 400, "Выберите другого участника группы");
       await tx.groupMember.update({ where: { groupId_userId: { groupId, userId } }, data: { role: "MEMBER" } });
       await tx.groupMember.update({ where: { groupId_userId: { groupId, userId: value } }, data: { role: "OWNER" } });
       await tx.groupConversation.update({ where: { id: groupId }, data: { ownerId: value } });
+      if(transferMediaId)await tx.mediaAsset.updateMany({where:{id:transferMediaId,ownerId:userId},data:{ownerId:value}});
     }
     if (action === "remove" || action === "leave") {
       const targetId = action === "leave" ? userId : value;
@@ -133,4 +139,23 @@ export async function changeGroup(userId: string, groupId: string, action: "rena
   if (action === "remove" || action === "leave") await notifyUser(action === "leave" ? userId : value, "group:removed", { groupId });
   await broadcast(groupId, "group:changed", { groupId });
   return result;
+}
+
+export async function changeGroupAvatar(userId:string,groupId:string,mediaId:unknown) {
+ if(mediaId!==null&&(typeof mediaId!=='string'||!/^[0-9a-f-]{36}$/i.test(mediaId)))throw new GroupError('INVALID_MEDIA',400,'Выберите фото группы');
+ const group=await prisma.$transaction(async tx=>{
+  if(typeof mediaId==='string')await lockMedia(tx,[mediaId]);
+  await lock(tx,groupId);
+  const group=await member(tx,groupId,userId,true);
+  if(group.communityId)throw new GroupError('CLUB_CHAT_MANAGED',409,'Фото чата клуба изменяется в настройках клуба');
+  let avatarUrl:null|string=null;
+  if(typeof mediaId==='string'){
+   const media=await tx.mediaAsset.findUnique({where:{id:mediaId}});
+   avatarUrl='/api/media/'+mediaId;
+   if(!media||media.ownerId!==userId||!media.mimeType.startsWith('image/')||media.size>10*1024*1024||media.postId||media.motorcycleId||media.listingId||(group.avatarUrl!==avatarUrl&&await isReservedMedia(tx,mediaId)))throw new GroupError('INVALID_MEDIA',400,'Выберите своё свободное изображение до 10 МБ');
+  }
+  return tx.groupConversation.update({where:{id:groupId},data:{avatarUrl},select:groupFields});
+ });
+ await broadcast(groupId,'group:changed',{groupId});
+ return group;
 }

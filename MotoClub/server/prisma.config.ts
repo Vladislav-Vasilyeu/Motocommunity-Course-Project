@@ -10,6 +10,7 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: env("DATABASE_URL"),
+    // Managed PostgreSQL may provide a separate direct URL for migrations.
+    url: process.env.DIRECT_DATABASE_URL || env("DATABASE_URL"),
   },
 });

@@ -1,4 +1,7 @@
+import { passwordRequirements } from './password-policy'
+
 export const apiErrorKeys: Record<string, string> = {
+ POST_EDIT_EXPIRED:'Редактирование доступно в течение 24 часов после создания публикации. Вы можете удалить её.',
  CLUB_CHAT_MANAGED:'Участники и название чата управляются через клуб',
  FRIENDSHIP_EXISTS:'Сначала удалите пользователя из друзей',
  COMMUNITY_NAME_EXISTS:'Клуб с таким названием уже существует',
@@ -6,13 +9,14 @@ export const apiErrorKeys: Record<string, string> = {
  POST_NOT_PENDING:'Публикация уже рассмотрена или изменена',
  POST_NOT_APPROVED:'Публикация ещё не одобрена',
  INVALID_REPORT_NOTE:'Опишите решение: от 10 до 1000 символов',
- WEAK_PASSWORD:'Пароль должен содержать буквы, цифры и специальный символ (10–128 символов)',
+ WEAK_PASSWORD:passwordRequirements,
  PASSWORD_REUSED:'Новый пароль должен отличаться от текущего',
  ADMIN_OWNERSHIP_TRANSFER_REQUIRED:'Сначала передайте владение клубами и группами другому пользователю',
 
  ADMIN_WORKSPACE_ONLY:'Служебная учётная запись используется только для администрирования',
 
   PASSWORD_RESET_UNAVAILABLE: 'Восстановление пароля временно недоступно. Попробуйте позже.',
+  RESET_ACCOUNT_NOT_FOUND: 'Аккаунт с этим email не найден. Создайте аккаунт, чтобы присоединиться к MotoClub.',
   RESET_RATE_LIMITED: 'Слишком много запросов. Попробуйте через 15 минут.',
   PASSWORD_MISMATCH: 'Пароли не совпадают',
   INVALID_RESET_TOKEN: 'Ссылка недействительна, уже использована или срок её действия истёк. Запросите новую.',

@@ -4,21 +4,22 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "test:qa": "node scripts/qa/run.mjs",
     "dev": "tsx watch src/index.ts",
     "predev": "npm run db:generate",
     "build": "npm run db:generate && tsc -p tsconfig.json",
+    "build:vercel-bundle": "node scripts/bundle-vercel.mjs",
     "start": "node dist/index.js",
     "admin:create": "node dist/create-admin.js",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:deploy": "prisma migrate deploy",
-    "db:seed": "tsx prisma/seed.ts",
-    "db:populate-demo": "tsx src/populate-demo.ts"
+    "db:deploy": "prisma migrate deploy"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "@prisma/adapter-neon": "^7.10.1",
     "@prisma/adapter-pg": "^7.0.0",
     "@prisma/client": "^7.0.0",
+    "@vercel/blob": "^2.9.0",
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",
     "express": "^5.1.0",
@@ -36,6 +37,7 @@
     "@types/node": "^24.0.0",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.15.5",
+    "esbuild": "^0.28.2",
     "prisma": "^7.0.0",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0"
@@ -44,5 +46,8 @@
     "@prisma/engines@7.10.1": true,
     "esbuild@0.28.2": true,
     "prisma@7.10.1": true
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

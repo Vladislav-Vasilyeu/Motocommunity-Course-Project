@@ -1,0 +1,17 @@
+export const deletionTranslations: Record<string, string> = {
+  'Удаление аккаунта': 'Account deletion',
+  'Запланировать удаление': 'Schedule deletion',
+  'Удаление аккаунта отменено. Ваш аккаунт сохранён.': 'Account deletion cancelled. Your account has been kept.',
+  'Аккаунт будет удалён через один календарный месяц. Новый вход с паролем или через Google до срока автоматически отменит удаление.': 'Your account will be deleted after one calendar month. A fresh password or Google sign-in before the deadline automatically cancels deletion.',
+  'Запрос завершит все сессии. После срока будут безвозвратно удалены профиль, гараж, публикации, объявления, сообщения и связанные персональные данные.': 'This request ends all sessions. After the deadline, your profile, garage, posts, listings, messages and related personal data will be permanently deleted.',
+  'Если отправить запрос сейчас, срок удаления: {date}': 'If you submit now, deletion is scheduled for: {date}',
+  'Удаление запланируется на {date}. Вы выйдете из всех сессий. Новый вход до срока отменит удаление. После срока данные восстановить нельзя.': 'Deletion will be scheduled for {date}. All sessions will end. Signing in before the deadline cancels deletion. After the deadline, your data cannot be restored.',
+  'Сначала передайте владение клубами и групповыми чатами другому пользователю': 'First transfer ownership of your clubs and group chats to another user',
+  'Для удаления повторно войдите через Google, вернитесь в настройки и подтвердите email в течение 10 минут.': 'To delete your account, sign in with Google again, return to settings and confirm your email within 10 minutes.',
+  'Повторно войти через Google': 'Sign in with Google again',
+  'Введите email аккаунта для подтверждения': 'Enter your account email to confirm',
+  'Повторно войдите через Google и подтвердите email в течение 10 минут': 'Sign in with Google again and confirm your email within 10 minutes',
+  'Подтвердите отложенное удаление аккаунта': 'Confirm the scheduled account deletion',
+  'Служебную учётную запись администратора нельзя удалить': 'The administrative service account cannot be deleted',
+  'Для установки первого пароля повторно войдите через Google и вернитесь в настройки в течение 10 минут': 'To set your first password, sign in with Google again and return to settings within 10 minutes',
+}

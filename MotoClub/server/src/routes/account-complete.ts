@@ -4,7 +4,7 @@ import { Router } from 'express';
 import { prisma } from '../db/client.js';
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
 import { canViewResource, friendIds, visiblePostsWhere } from '../services/privacy.service.js';
-import { createSessionToken, hashPassword, sessionCookieOptions, verifyPassword } from '../lib/auth.js';
+import { cookieValue, createSessionToken, hasFreshGoogleAuthentication, hashPassword, readSessionToken, sessionCookieOptions, verifyPassword } from '../lib/auth.js';
 import { Prisma } from '../generated/prisma/client.js';
 
 export const accountCompleteRouter = Router();
@@ -28,6 +28,9 @@ accountCompleteRouter.patch('/api/profile/preferences', requireAuth, async (req,
 });
 accountCompleteRouter.post('/api/profile/password', requireAuth, async (req, res) => {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: req.userId } });
+  if (!user.passwordHash && !hasFreshGoogleAuthentication(readSessionToken(cookieValue(req.headers.cookie, 'motoclub_session') ?? ''))) {
+    fail(res, 403, 'ACCOUNT_REAUTH_REQUIRED', 'Для установки первого пароля повторно войдите через Google и вернитесь в настройки в течение 10 минут'); return;
+  }
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
   if (!validPassword(password)) { fail(res, 400, 'WEAK_PASSWORD', passwordRequirements); return; }
   if (user.passwordHash && !await verifyPassword(String(req.body?.currentPassword ?? ''), user.passwordHash)) { fail(res, 400, 'INVALID_CREDENTIALS', 'Неверный email или пароль'); return; }

@@ -20,6 +20,8 @@ import { groupsRouter } from './routes/groups.js';
 import { listingsCompleteRouter } from './routes/listings-complete.js';
 import { profileAvatarRouter } from './routes/profile-avatar.js';
 import { travelEditRouter } from './routes/travel-edit.js';
+import { accountDeletionRouter } from './routes/account-deletion.js';
+import { accountDeletionMaintenanceRouter } from './routes/account-deletion-maintenance.js';
 
 export function createApp() {
   const app = express();
@@ -27,7 +29,19 @@ export function createApp() {
   if (process.env.TRUST_PROXY === "1") app.set("trust proxy", 1);
 
   app.use(cors({ origin: process.env.CLIENT_ORIGIN ?? "http://localhost:5173", credentials: true }));
+  app.use((request, response, next) => {
+    const origin = request.get('origin');
+    // SameSite cookies plus this check protect cookie-authenticated writes.
+    // Non-browser tools and signed Cron requests need no Origin header.
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method) && origin && origin !== (process.env.CLIENT_ORIGIN ?? 'http://localhost:5173')) {
+      response.status(403).json({ error: { code: 'FORBIDDEN', message: 'Источник запроса не разрешён' } });
+      return;
+    }
+    next();
+  });
   app.use(express.json({ limit: "64kb" }));
+  // Cron uses its own secret, independent of user sessions and workspace roles.
+  app.use(accountDeletionMaintenanceRouter);
   app.use('/api', validateInput);
   app.use('/api', optionalAuth, (request, response, next) => {
     const serviceRoute = /^\/(?:auth|admin|moderation|reports|support)(?:\/|$)/.test(request.path) || ['/profile/password','/profile/email'].includes(request.path)
@@ -39,6 +53,7 @@ export function createApp() {
   app.use(supportRouter);
 
   app.use(authRouter);
+  app.use(accountDeletionRouter);
   app.use(passwordResetRouter);
   app.use(googleAuthRouter);
   app.use(accountCompleteRouter);

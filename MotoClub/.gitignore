@@ -38,3 +38,6 @@ server/src/generated/prisma/
 
 output/
 .playwright-cli/
+**/__pycache__/
+*.pyc
+.vercel/

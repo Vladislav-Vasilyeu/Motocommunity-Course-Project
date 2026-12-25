@@ -4,6 +4,7 @@ import { Router } from "express";
 import { CodeChallengeMethod } from "google-auth-library";
 import { cookieValue, createSessionToken, sessionCookieOptions } from "../lib/auth.js";
 import { optionalAuth } from "../middleware/auth.js";
+import { completeFreshLogin } from '../services/account-deletion.service.js';
 import {
   findOrCreateGoogleUser,
   googleAuthClient,
@@ -149,15 +150,18 @@ googleAuthRouter.get(googleCallbackPath, async (request, response, next) => {
       else response.redirect(new URL("/settings?googleLinked=1", origin).href);
       return;
     }
-    const user = await findOrCreateGoogleUser(identity);
-    if (!user) {
+    const candidate = await findOrCreateGoogleUser(identity);
+    if (!candidate) {
       redirectWithError("email_in_use");
       return;
     }
+    const login = await completeFreshLogin(candidate.id, candidate.sessionVersion);
+    if (!login) { redirectWithError('account_deleted'); return; }
+    const { user, deletionCancelled } = login;
     if (user.isBlocked) { issueSupportSession(response,user.id,user.sessionVersion); response.redirect(new URL("/blocked", origin).href); return; }
     clearSupportSession(response);
-    response.cookie("motoclub_session", createSessionToken(user.id, user.role, user.sessionVersion), sessionCookieOptions());
-    response.redirect(new URL("/", origin).href);
+    response.cookie("motoclub_session", createSessionToken(user.id, user.role, user.sessionVersion, 'google'), sessionCookieOptions());
+    response.redirect(new URL(deletionCancelled ? '/settings/security?deletionCancelled=1' : '/', origin).href);
   } catch (error) {
     if (mode === "link") {
       redirectWithError("failed");

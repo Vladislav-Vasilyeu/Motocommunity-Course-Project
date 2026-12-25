@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
-import { changeGroup, createGroup, GroupError, groupHistory, listGroups, sendGroupMessage } from "../services/groups.service.js";
+import { changeGroupAvatar, changeGroup, createGroup, GroupError, groupHistory, listGroups, sendGroupMessage } from "../services/groups.service.js";
 
 export const groupsRouter = Router();
 groupsRouter.use("/api/groups", requireAuth);
@@ -24,6 +24,7 @@ groupsRouter.post<{ groupId: string }>("/api/groups/:groupId/messages", async (r
   res.status(201).json({ message: await sendGroupMessage(req.userId!, req.params.groupId, content) });
 });
 groupsRouter.patch<{ groupId: string }>("/api/groups/:groupId", async (req, res) => {
+  if(Object.prototype.hasOwnProperty.call(req.body??{},'avatarMediaId')){res.json({group:await changeGroupAvatar(req.userId!,req.params.groupId,req.body.avatarMediaId)});return;}
   const name = text(req.body?.name, 100);
   if (!name) invalid("Введите название до 100 символов");
   res.json({ group: await changeGroup(req.userId!, req.params.groupId, "rename", name) });

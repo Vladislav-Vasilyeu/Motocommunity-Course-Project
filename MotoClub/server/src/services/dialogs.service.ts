@@ -1,9 +1,10 @@
 import { prisma } from "../db/client.js";
 import { createNotification, publishNotifications } from "./notifications.service.js";
 import { notifyUser } from "./realtime.js";
-import { canContact } from "./privacy.service.js";
+import { canViewResource, canContact } from "./privacy.service.js";
 
-const userSummary = { id: true, displayName: true };
+const userSummary = { id: true, displayName: true, isBlocked:true, profileVisibility:true, profile:{select:{avatarUrl:true}} };
+async function publicPeer(user: {id:string;displayName:string;isBlocked:boolean;profileVisibility:string;profile:{avatarUrl:string|null}|null},viewerId:string){return {id:user.id,displayName:user.displayName,profile:{avatarUrl:!user.isBlocked&&await canViewResource(user.id,viewerId,user.profileVisibility)?user.profile?.avatarUrl??null:null}};}
 const messageFields = { id: true, senderId: true, recipientId: true, content: true, createdAt: true };
 const newestFirst = [{ createdAt: "desc" as const }, { id: "desc" as const }];
 const pageSize = 50;
@@ -23,10 +24,10 @@ export async function listDialogs(userId: string) {
       messages: { select: messageFields, orderBy: newestFirst, take: 1 },
     },
   });
-  return dialogs.flatMap((dialog) => {
+  return (await Promise.all(dialogs.map(async (dialog) => {
     const lastMessage = dialog.messages[0];
-    return lastMessage ? [{ user: dialog.userAId === userId ? dialog.userB : dialog.userA, lastMessage }] : [];
-  });
+    return lastMessage ? [{ user: await publicPeer(dialog.userAId === userId ? dialog.userB : dialog.userA,userId), lastMessage }] : [];
+  }))).flat();
 }
 
 // A person who starts a conversation consents to replies in that conversation.
@@ -47,7 +48,7 @@ export async function getDialogHistory(userId: string, peerId: string, cursor?: 
   if (!user) return { status: "missing-user" as const };
   if (!dialog) return cursor
     ? { status: "invalid-cursor" as const }
-    : { status: "ok" as const, user, messages: [], nextCursor: null };
+    : { status: "ok" as const, user:await publicPeer(user,userId), messages: [], nextCursor: null };
 
   const anchor = cursor && await prisma.message.findFirst({
     where: { id: cursor, dialogId: dialog.id },
@@ -68,7 +69,7 @@ export async function getDialogHistory(userId: string, peerId: string, cursor?: 
   });
   const page = messages.slice(0, pageSize);
   return {
-    status: "ok" as const, user,
+    status: "ok" as const, user:await publicPeer(user,userId),
     nextCursor: messages.length > pageSize ? page[page.length - 1].id : null,
     messages: page.reverse(),
   };

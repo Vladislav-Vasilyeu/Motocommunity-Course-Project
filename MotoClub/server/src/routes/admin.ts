@@ -3,7 +3,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { prisma } from '../db/client.js';
 import { requireAdmin, adminTargetPreview, adminMedia, listAdminUsers, listAdminContent, updateAdminUser, type AdminListOptions } from '../services/admin.service.js';
 import { CommunityError } from '../services/communities-complete.service.js';
-import { mediaDirectory } from '../services/media.service.js';
+import { sendStoredMedia } from '../services/media-storage.service.js';
 import { disconnectUser } from '../services/realtime.js';
 export const adminRouter = Router();
 const text = (value: unknown) => typeof value === 'string' ? value.trim().slice(0, 100) : '';
@@ -30,7 +30,8 @@ adminRouter.get('/api/admin/media/:id', async (q, s, next) => {
   s.setHeader('Content-Type', media.mimeType);
   s.setHeader('X-Content-Type-Options', 'nosniff');
   s.setHeader('Content-Disposition', 'inline');
-  s.sendFile(media.storageName, { root: mediaDirectory, dotfiles: 'deny', cacheControl: false }, error => { if (error) next(s.headersSent ? error : new CommunityError(404, 'NOT_FOUND', 'Файл не найден')); });
+  try { await sendStoredMedia(media.storageName, s, media.size); }
+  catch (error) { next(s.headersSent ? error : new CommunityError(404, 'NOT_FOUND', 'Файл не найден')); }
 });
 adminRouter.delete('/api/admin/content/:type/:id', async (q, s) => {
   const id = String(q.params.id);

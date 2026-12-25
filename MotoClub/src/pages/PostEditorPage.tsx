@@ -1,3 +1,4 @@
+import { editCopy, isPostEditable } from '../features/posts/editPolicy'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '../features/auth/AuthProvider'
@@ -18,6 +19,7 @@ export default function PostEditorPage() {
   const communityId = id ? undefined : params.get('communityId') || undefined
   const authorId = params.get('authorId')
   const [post, setPost] = useState<RichPost | null>(null)
+  const [loadedExpired, setLoadedExpired] = useState(false)
   const [loading, setLoading] = useState(Boolean(id))
   const [error, setError] = useState('')
   const requestId = useRef(0)
@@ -27,7 +29,7 @@ export default function PostEditorPage() {
     setLoading(true); setError(''); setPost(null)
     try {
       const data = await api<{ post: RichPost }>(`/api/posts/${id}`)
-      if (current === requestId.current) setPost(data.post)
+      if (current === requestId.current) { setPost(data.post); setLoadedExpired(!isPostEditable(data.post)) }
     } catch (err) { if (current === requestId.current) setError(getErrorMessage(err)) }
     finally { if (current === requestId.current) setLoading(false) }
   }, [id, user?.id])
@@ -38,6 +40,7 @@ export default function PostEditorPage() {
     {authLoading || loading ? <LoadingState/> : !user ? <p className="callout">{p('Войдите, чтобы опубликовать запись.')} <Link to="/login">{p('Войти')}</Link></p>
       : error ? <ErrorState message={error} onRetry={load}/>
       : id && post?.authorId !== user.id ? <ErrorState message={p('Редактирование доступно только автору публикации.')}/>
+      : id && post && loadedExpired ? <ErrorState message={editCopy('expired')}/>
       : <section className="panel mc-editor-page">
         {(post?.community || communityId) && <p className="mc-editor-context"><Link to={`/communities/${encodeURIComponent(post?.communityId || communityId!)}`}>{post?.community?.name || p('Публикация в сообществе')}</Link></p>}
         {!id && authorId === user.id && <p className="mc-editor-context">{p('Публикация в профиле')}</p>}

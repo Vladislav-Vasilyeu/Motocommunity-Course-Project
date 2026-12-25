@@ -21,7 +21,7 @@ export default function UserPage() {
   const resource=usePageResource<{user:Profile;isFollowing:boolean;relationship:Relationship}>(id?`/api/users/${encodeURIComponent(id)}`:null,user?.id)
   const [error,setError]=useState(''),[busy,setBusy]=useState(false)
   useRealtimeEvent('connections:changed',resource.reload)
-  useRealtimeEvent('connect',resource.reload)
+  useRealtimeEvent('realtime:refresh',resource.refresh)
   async function mutate(path:string,method:string,body?:unknown){if(busy)return;setBusy(true);setError('');try{await api(path,{method,...(body?{body:JSON.stringify(body)}:{})});resource.reload()}catch(e){setError(getErrorMessage(e))}finally{setBusy(false)}}
   if(resource.loading)return <LoadingState/>
   if(resource.error)return <ErrorState message={resource.error} onRetry={resource.reload}/>

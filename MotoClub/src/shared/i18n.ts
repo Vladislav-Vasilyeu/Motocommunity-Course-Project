@@ -1,8 +1,10 @@
 import { accountTranslations } from './account-translations'
+import { recoveryTranslations } from './recovery-translations'
+import { deletionTranslations } from './deletion-translations'
 import { useSyncExternalStore } from 'react'
 import { en as baseEn } from './translations'
 import { supportTranslations } from './support-translations'
-const en = { ...baseEn, ...supportTranslations, ...accountTranslations }
+const en = { ...baseEn, ...supportTranslations, ...accountTranslations, ...recoveryTranslations, ...deletionTranslations }
 const sourceKeys = new Map(Object.entries(en).map(([key, value]) => [value, key]))
 
 export const locales = [

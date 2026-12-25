@@ -1,5 +1,12 @@
 import { getLocale } from '../../shared/i18n'
 const en: Record<string, string> = {
+  'Вы не вошли в аккаунт':'You are not signed in',
+  'Войдите или создайте аккаунт, чтобы оценивать и сохранять публикации.':'Sign in or create an account to react to and save posts.',
+  'Создать аккаунт':'Create an account', 'Закрыть':'Close',
+  'Нет сохранённых публикаций':'No saved posts',
+  'Сохраняйте интересные публикации, чтобы вернуться к ним здесь.':'Save interesting posts to find them here later.',
+  'Войдите, чтобы увидеть сохранённые публикации.':'Sign in to see your saved posts.',
+  'Войдите, чтобы увидеть публикации подписок.':'Sign in to see posts from people you follow.',
   'Мои заявки':'My submissions', 'На проверке':'Awaiting review', 'Нет публикаций на проверке':'No posts awaiting review',
   'Вы ещё не отправляли публикации':'You have not submitted any posts yet',
   'Новые публикации участников появятся здесь.':'New member submissions will appear here.',

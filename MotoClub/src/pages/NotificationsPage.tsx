@@ -34,7 +34,7 @@ export default function NotificationsPage() {
   const [read, setRead] = useState<{ owner: string; ids: string[] }>({ owner: '', ids: [] })
   const resource = usePageResource<{ notifications: Notice[]; unreadCount: number }>(user ? '/api/notifications' : null, user?.id)
   useRealtimeEvent('notification', resource.reload)
-  useRealtimeEvent('connect', resource.reload)
+  useRealtimeEvent('realtime:refresh', resource.refresh)
   const notices = resource.data?.notifications ?? []
   const isRead = (notice: Notice) => Boolean(notice.readAt || (read.owner === user?.id && read.ids.includes(notice.id)))
   const visible = unreadOnly ? notices.filter(notice => !isRead(notice)) : notices

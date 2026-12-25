@@ -1,3 +1,4 @@
+import { canEditPostAt, postEditUntil } from '../lib/post-edit-policy.js';
 import { prisma } from '../db/client.js';
 import { Prisma, type Visibility } from '../generated/prisma/client.js';
 import { visiblePostsWhere } from './privacy.service.js';
@@ -38,13 +39,21 @@ async function reactionCountsForPosts(postIds: string[]) {
 
 async function serializePost(post: PostWithRelations, counts: Map<string, ReactionCounts>, viewerId?: string) {
   const { reactions, savedBy, ...data } = post;
+  const canModerate = viewerId ? await canModeratePost(viewerId, data) : false;
+  const canReview = viewerId && data.communityId ? await canReviewCommunityPosts(viewerId, data.communityId) : false;
+  const now = new Date();
+  const canEdit = viewerId === post.authorId && canEditPostAt(post.createdAt, now);
   return {
     ...data,
+    editUntil: postEditUntil(post.createdAt).toISOString(),
+    canEdit,
+    editObservedAt: now.toISOString(),
+    editRemainingMs: canEdit ? Math.max(0, postEditUntil(post.createdAt).getTime() - now.getTime()) : 0,
     myReaction: normalizeReaction(reactions[0]?.kind),
     reactionCounts: counts.get(post.id) ?? { likes: 0, dislikes: 0 },
     isSaved: savedBy.length > 0,
-    canModerate: viewerId ? await canModeratePost(viewerId, data) : false,
-    canReview: viewerId && data.communityId ? await canReviewCommunityPosts(viewerId, data.communityId) : false,
+    canModerate,
+    canReview,
   };
 }
 export async function getPost(id: string, viewerId?: string) {
@@ -120,6 +129,7 @@ export async function savePost(userId: string, body: Record<string, unknown>, id
   if (body.communityId !== undefined && body.communityId !== null && (typeof body.communityId !== 'string' || !body.communityId.trim() || body.communityId.length > 200)) throw new ContentError(400, 'INVALID_POST', 'Укажите корректный клуб');
   const existing = id ? await prisma.post.findUnique({ where: { id } }) : null;
   if (id && (!existing || existing.authorId !== userId)) throw new ContentError(404, 'NOT_FOUND', 'Публикация не найдена');
+  if (existing && !canEditPostAt(existing.createdAt)) throw new ContentError(409, 'POST_EDIT_EXPIRED', 'Редактирование доступно в течение 24 часов после создания публикации. Вы можете удалить её.');
   if (existing && body.communityId !== undefined && body.communityId !== existing.communityId) throw new ContentError(400, 'INVALID_POST', 'Нельзя переместить опубликованную запись в другой раздел');
   const communityId = existing ? existing.communityId : (typeof body.communityId === 'string' ? body.communityId : null);
   if (communityId) await communityPosting(userId, communityId);
@@ -138,7 +148,24 @@ export async function savePost(userId: string, body: Record<string, unknown>, id
       const owned = await tx.mediaAsset.count({ where: { id: { in: data.ids }, ownerId: userId, motorcycleId: null, listingId: null, OR: [{ postId: null }, ...(id ? [{ postId: id }] : [])] } });
       if (owned !== data.ids.length) throw new ContentError(403, 'FORBIDDEN', 'Недопустимые вложения');
     }
-    const post = existing ? await tx.post.update({ where: { id: existing.id }, data: { content: data.content, visibility: data.visibility, ...(communityId ? { moderationStatus: 'PENDING', moderationNote: '', moderatedAt: null } : {}) } }) : await tx.post.create({ data: { authorId: userId, communityId, content: data.content, visibility: data.visibility, moderationStatus: communityId ? 'PENDING' : 'APPROVED' } });
+    let post: { id: string };
+    if (existing) {
+      // Acquire the row before evaluating the deadline: waiting on another edit must not extend it.
+      await tx.$queryRaw`SELECT id FROM "Post" WHERE id = ${existing.id} FOR UPDATE`;
+      const changed = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
+        UPDATE "Post" SET content = ${data.content}, visibility = ${data.visibility}::"Visibility",
+          "updatedAt" = clock_timestamp()
+          ${communityId ? Prisma.sql`, "moderationStatus" = 'PENDING', "moderationNote" = '', "moderatedAt" = NULL` : Prisma.empty}
+        WHERE id = ${existing.id} AND "authorId" = ${userId}
+          AND "createdAt" <= clock_timestamp()
+          AND "createdAt" > clock_timestamp() - interval '24 hours'
+        RETURNING id
+      `);
+      if (!changed.length) throw new ContentError(409, 'POST_EDIT_EXPIRED', 'Редактирование доступно в течение 24 часов после создания публикации. Вы можете удалить её.');
+      post = changed[0]!;
+    } else {
+      post = await tx.post.create({ data: { authorId: userId, communityId, content: data.content, visibility: data.visibility, moderationStatus: communityId ? 'PENDING' : 'APPROVED' } });
+    }
     await tx.mediaAsset.updateMany({ where: { postId: post.id, id: { notIn: data.ids } }, data: { postId: null } });
     if (data.ids.length) {
       const claimed = await tx.mediaAsset.updateMany({ where: { id: { in: data.ids }, ownerId: userId, motorcycleId: null, listingId: null, OR: [{ postId: null }, { postId: post.id }] }, data: { postId: post.id } });

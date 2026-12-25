@@ -9,8 +9,8 @@ export type FriendRequest = { id: string; sender: User }
 export type RouteWaypoint = { id: string; title: string; latitude: number | string; longitude: number | string; position: number }
 export type CommunityRoute = { id: string; title: string; description: string; authorId: string; author: Pick<User, 'id' | 'displayName'>; createdAt: string; waypoints: RouteWaypoint[]; isFavorite: boolean }
 export type DirectMessage = { id: string; senderId: string; recipientId: string; content: string; createdAt: string }
-export type Dialog = { user: Pick<User, 'id' | 'displayName'>; lastMessage: DirectMessage }
-export type MessageHistory = { canSend?: boolean; messages: DirectMessage[]; nextCursor: string | null; user: Pick<User, 'id' | 'displayName'> }
+export type Dialog = { user: Pick<User, 'id' | 'displayName' | 'profile'>; lastMessage: DirectMessage }
+export type MessageHistory = { canSend?: boolean; messages: DirectMessage[]; nextCursor: string | null; user: Pick<User, 'id' | 'displayName' | 'profile'> }
 
 export function formObject(form: HTMLFormElement) {
   return Object.fromEntries(new FormData(form))

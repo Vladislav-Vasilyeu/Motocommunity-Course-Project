@@ -9,7 +9,6 @@ export async function createAppeal(userId:string,message:unknown){
  return prisma.$transaction(async db=>{
  await db.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
  const user=await db.user.findUniqueOrThrow({where:{id:userId},select:{isBlocked:true,blockReason:true}});
- if(!user.isBlocked)throw new CommunityError(409,'ACCOUNT_UNBLOCKED','Аккаунт уже разблокирован. Войдите снова');
  if(await db.supportAppeal.count({where:{userId,status:'OPEN'}}))throw new CommunityError(409,'APPEAL_PENDING','Дождитесь ответа на предыдущее обращение');
  if(await db.supportAppeal.count({where:{userId,createdAt:{gte:new Date(Date.now()-24*60*60*1000)}}})>=3)throw new CommunityError(429,'APPEAL_RATE_LIMIT','Можно отправить не более трёх обращений за сутки');
  return db.supportAppeal.create({data:{userId,message:message.trim(),blockReason:user.blockReason},select:publicSelect});

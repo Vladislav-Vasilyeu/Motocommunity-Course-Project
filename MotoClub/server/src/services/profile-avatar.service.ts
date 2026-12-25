@@ -18,7 +18,8 @@ async function setProfileImage(userId: string, mediaId: string | null, field: Pr
           { userId: { not: userId }, OR: [{ avatarUrl: url }, { coverUrl: url }] },
         ] }, select: { userId: true },
       });
-      if (clubAvatar || otherProfileImage || !media || media.ownerId !== userId || media.postId || media.motorcycleId || media.listingId || !imageTypes.has(media.mimeType) || media.size > 10 * 1024 * 1024) {
+      const groupAvatar=await tx.groupConversation.findFirst({where:{avatarUrl:url},select:{id:true}});
+      if (groupAvatar || clubAvatar || otherProfileImage || !media || media.ownerId !== userId || media.postId || media.motorcycleId || media.listingId || !imageTypes.has(media.mimeType) || media.size > 10 * 1024 * 1024) {
         throw new ContentError(400, 'INVALID_MEDIA', 'Выберите собственное фото до 10 МБ, не прикреплённое к другим объектам');
       }
     }

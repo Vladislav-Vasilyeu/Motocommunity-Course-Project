@@ -15,7 +15,7 @@ const select = {
 } satisfies Prisma.NotificationSelect;
 
 function serialize(notification: Prisma.NotificationGetPayload<{ select: typeof select }>) {
-  const link = notification.communityId ? "/communities/" + encodeURIComponent(notification.communityId) + (notification.type === 'COMMUNITY_POST_REVIEW' ? '?posts=review#club-posts' : '') : notification.type === "GROUP_MESSAGE" && notification.groupId ? "/groups/" + encodeURIComponent(notification.groupId) : notification.type === "NEW_MESSAGE" ? "/messages/" + encodeURIComponent(notification.actor.id) : "/friends";
+  const link = notification.communityId ? "/communities/" + encodeURIComponent(notification.communityId) + (notification.type === 'COMMUNITY_POST_REVIEW' ? '?posts=review#club-posts' : notification.type === 'COMMUNITY_JOIN_REQUEST' ? '#club-applications' : '') : notification.type === "GROUP_MESSAGE" && notification.groupId ? "/groups/" + encodeURIComponent(notification.groupId) : notification.type === "NEW_MESSAGE" ? "/messages/" + encodeURIComponent(notification.actor.id) : "/friends";
   return { ...notification, link };
 }
 

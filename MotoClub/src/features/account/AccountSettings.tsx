@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { useAuth } from "../auth/AuthProvider";
-import { api, getErrorMessage } from "../../shared/api";
+import { api, ApiError, API_URL, getErrorMessage } from "../../shared/api";
 import { useLocale } from "../../shared/i18n";
 import { ErrorState, LoadingState } from "../../shared/ui";
 import { usePageResource } from "../../pages/usePageResource";
 import PasswordInput from "../../shared/PasswordInput";
+import AccountDeletion from './AccountDeletion';
 
 type Preferences = {
   profileVisibility: string;
@@ -15,6 +16,7 @@ type Preferences = {
 };
 export default function AccountSettings() {
   const { user } = useAuth();
+  const [deletionRevision, setDeletionRevision] = useState(0);
   const { t } = useLocale();
   const resource = usePageResource<{ preferences: Preferences }>(
     user && user.role !== "ADMIN" ? "/api/profile/preferences" : null,
@@ -22,7 +24,7 @@ export default function AccountSettings() {
   );
   if (!user) return null;
   return (
-    <section className="panel settings-panel settings-connection">
+    <><section className="panel settings-panel settings-connection">
       <h2>{t(user.role === "ADMIN" ? "Безопасность аккаунта" : "Приватность и безопасность")}</h2>
       {resource.loading ? (
         <LoadingState />
@@ -33,8 +35,8 @@ export default function AccountSettings() {
           <PreferencesForm key={user.id} initial={resource.data.preferences} />
         )
       )}
-      <PasswordForm />
-    </section>
+      <PasswordForm onPasswordChanged={() => setDeletionRevision(value => value + 1)} />
+    </section><AccountDeletion revision={deletionRevision} /></>
   );
 }
 function PreferencesForm({ initial }: { initial: Preferences }) {
@@ -121,12 +123,13 @@ function PreferencesForm({ initial }: { initial: Preferences }) {
     </form>
   );
 }
-function PasswordForm() {
+function PasswordForm({ onPasswordChanged }: { onPasswordChanged: () => void }) {
   const { t } = useLocale(),
     { updateUser } = useAuth();
   const [error, setError] = useState(""),
     [status, setStatus] = useState(""),
     [busy, setBusy] = useState(false);
+  const [reauthRequired, setReauthRequired] = useState(false);
   async function submit(
     event: FormEvent<HTMLFormElement>,
     kind: "email" | "password",
@@ -135,6 +138,7 @@ function PasswordForm() {
     const form = event.currentTarget;
     setBusy(true);
     setError("");
+    setReauthRequired(false);
     setStatus("");
     try {
       const data = Object.fromEntries(new FormData(form));
@@ -146,10 +150,12 @@ function PasswordForm() {
         },
       );
       if (result?.user) updateUser(result.user);
+      if (kind === 'password') onPasswordChanged();
       form.reset();
       setStatus(t("Сохранено"));
     } catch (e) {
       setError(getErrorMessage(e));
+      setReauthRequired(e instanceof ApiError && e.code === 'ACCOUNT_REAUTH_REQUIRED');
     } finally {
       setBusy(false);
     }
@@ -207,6 +213,7 @@ function PasswordForm() {
         </form>
       </details>
       {error && <ErrorState message={error} />}
+      {reauthRequired && <a className="button button-secondary" href={`${API_URL}/api/auth/google/start?mode=login`}>{t('Повторно войти через Google')}</a>}
       {status && (
         <p className="success-message" role="status">
           {status}

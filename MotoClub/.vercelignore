@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+storage/
+server/storage/
+output/
+design/
+.playwright-cli/

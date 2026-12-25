@@ -4,14 +4,14 @@ const copy = {
   ru: {
     make: 'Марка', model: 'Модель', selectMake: 'Выберите марку', selectModel: 'Выберите модель',
     firstMake: 'Сначала выберите марку', otherMake: 'Марки нет в списке — ввести вручную',
-    otherModel: 'Модели нет в списке — ввести вручную', customMake: 'Своя марка', customModel: 'Своя модель',
-    hint: 'В списке — часть популярных моделей. Если вашей марки или модели нет, выберите ручной ввод.',
+    otherModel: 'Модели нет в списке — ввести вручную', customMake: 'Марка вручную', customModel: 'Модель вручную', custom: 'Кастом',
+    hint: 'Каталог — офлайн-снимок марок и моделей moto.av.by. Для переделанного или самодельного мотоцикла выберите «Кастом». Если нужного варианта нет, введите его вручную.',
   },
   en: {
     make: 'Make', model: 'Model', selectMake: 'Select a make', selectModel: 'Select a model',
     firstMake: 'Select a make first', otherMake: 'Make not listed — enter manually',
-    otherModel: 'Model not listed — enter manually', customMake: 'Custom make', customModel: 'Custom model',
-    hint: 'This list includes a selection of popular models. If your make or model is missing, choose manual entry.',
+    otherModel: 'Model not listed — enter manually', customMake: 'Enter make', customModel: 'Enter model', custom: 'Custom',
+    hint: 'The catalog is an offline snapshot of makes and models from moto.av.by. For a modified or homemade motorcycle, choose Custom. If an option is missing, enter it manually.',
   },
 }
 

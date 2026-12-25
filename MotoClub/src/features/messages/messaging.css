@@ -8,7 +8,7 @@
 .mc-messaging-list .dialog-preview { font-size:12px; }
 .mc-messaging-empty { margin:18px 12px; color:var(--text-muted); font-size:13px; line-height:1.6; }
 .mc-messaging-create { flex:none; margin:6px; }
-.mc-messaging-outlet { min-height:0; min-width:0; overflow:hidden; }
+.mc-messaging-outlet { min-height:0; min-width:0; overflow:hidden; container:chat-pane / inline-size; }
 .mc-messaging-outlet > .messages-feature { height:100%; display:flex; flex-direction:column; min-height:0; overflow:hidden; }
 .mc-messaging-outlet .mc-messenger-active { display:flex; flex-direction:column; flex:1; min-height:0; }
 .mc-messaging-outlet .mc-messenger-active > .conversation-panel { flex:1; }

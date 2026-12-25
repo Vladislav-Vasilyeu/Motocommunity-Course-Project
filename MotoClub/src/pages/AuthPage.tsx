@@ -10,9 +10,11 @@ import { formObject } from '../shared/types'
 import { PageTitle } from '../shared/ui'
 import './AuthPage.css'
 import PasswordInput from '../shared/PasswordInput'
+import { safeReturnTo } from '../shared/auth-return'
 
 function getGoogleError(code: string | null) {
   switch (code) {
+    case 'account_deleted': return t('Срок восстановления аккаунта истёк. Аккаунт удаляется без возможности восстановления.')
     case 'blocked': return t('Аккаунт заблокирован администратором')
     case 'cancelled':
       return t("Вход через Google отменён. Вы можете попробовать снова.")
@@ -28,17 +30,30 @@ function getGoogleError(code: string | null) {
 }
 
 export default function AuthPage() {
-  useLocale()
-  const { pathname } = useLocation()
+  const { intlLocale } = useLocale()
+  const { pathname, state: locationState } = useLocation()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { user, signIn, signUp, loading } = useAuth()
   const isRegister = pathname === '/register'
+  const returnTo = safeReturnTo(searchParams.get('returnTo'))
+  const alternateParams = new URLSearchParams()
+  if (searchParams.has('returnTo')) alternateParams.set('returnTo', returnTo)
+  if (isRegister && searchParams.get('googleError') === 'email_in_use') alternateParams.set('googleError', 'email_in_use')
+  const alternateAuth = `${isRegister ? '/login' : '/register'}${alternateParams.size ? `?${alternateParams}` : ''}`
+  const requestedEmail = typeof locationState?.registrationEmail === 'string' ? locationState.registrationEmail.trim() : ''
+  const registrationEmail = requestedEmail.length <= 254 && /^\S+@\S+\.\S+$/.test(requestedEmail) ? requestedEmail : ''
+  const deletionDate = typeof locationState?.deletionScheduledAt === 'string' ? new Date(locationState.deletionScheduledAt) : null
+  const deletionDeadline = deletionDate && Number.isFinite(deletionDate.getTime())
+    ? new Intl.DateTimeFormat(intlLocale, { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' }).format(deletionDate) + ' UTC'
+    : null
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [googleEnabled, setGoogleEnabled] = useState(false)
   const pendingGoogleLink = useRef(false)
   const googleError = getGoogleError(searchParams.get('googleError'))
+
+  useEffect(() => { setError('') }, [pathname])
 
   useEffect(() => {
     if (loading || user) return
@@ -63,7 +78,7 @@ export default function AuthPage() {
     try {
       if (isRegister) await signUp(String(data.displayName), String(data.email), String(data.password))
       else await signIn(String(data.email), String(data.password))
-      navigate(pendingGoogleLink.current ? '/settings?connectGoogle=1' : '/')
+      navigate(pendingGoogleLink.current ? '/settings?connectGoogle=1' : returnTo, { replace: true })
     } catch (err) {
       if (err instanceof ApiError && err.code === 'USER_BLOCKED') { navigate('/blocked', { replace: true }); return }
       setError(getErrorMessage(err))
@@ -83,12 +98,13 @@ export default function AuthPage() {
         title={isRegister ? t("Создать аккаунт") : t("Войти")}
         description={isRegister ? t("Присоединяйтесь к сообществу райдеров.") : t("Войдите, чтобы публиковать и сохранять изменения.")}
       />
-      <form className="auth-form mc-auth-form" onSubmit={submit}>
+      <form className="auth-form mc-auth-form" key={pathname} onSubmit={submit}>
+        {!isRegister && deletionDeadline && <p className="success-message" role="status">{t('Удаление запланировано на {date}. Войдите до этого срока, чтобы сохранить аккаунт.', { date: deletionDeadline })}</p>}
         {googleError && <p className="form-error" role="alert">{t(googleError)}</p>}
         {isRegister && (
           <label>{t("Имя")}<input name="displayName" minLength={2} maxLength={60} autoComplete="name" required /></label>
         )}
-        <label>Email<input name="email" type="email" maxLength={254} autoComplete="email" required /></label>
+        <label>Email<input name="email" type="email" maxLength={254} autoComplete="email" defaultValue={isRegister ? registrationEmail : ''} required /></label>
         <label>
           {' '}{t("Пароль")}{' '}<PasswordInput strengthPolicy={isRegister} name="password" minLength={10} maxLength={128}
             autoComplete={isRegister ? 'new-password' : 'current-password'} required />
@@ -105,7 +121,7 @@ export default function AuthPage() {
         )}
         <p>
           {isRegister ? t("Уже зарегистрированы?") : t("Впервые в MotoClub?")}{' '}
-          <Link to={isRegister ? `/login${searchParams.get('googleError') === 'email_in_use' ? '?googleError=email_in_use' : ''}` : '/register'}>{isRegister ? t("Войти") : t("Создать аккаунт")}</Link>
+          <Link to={alternateAuth}>{isRegister ? t("Войти") : t("Создать аккаунт")}</Link>
         </p>
       </form>
     </section>
